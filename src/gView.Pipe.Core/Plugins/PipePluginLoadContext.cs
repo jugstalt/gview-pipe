@@ -11,12 +11,11 @@ namespace gView.Pipe.Core.Plugins;
 /// </summary>
 internal sealed class PipePluginLoadContext : AssemblyLoadContext
 {
-    // assemblies the default context can load: framework and app folder
-    static private readonly HashSet<string> HostAssemblies = ((AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string) ?? "")
+    // assemblies the default context can load (framework and app folder): name → path
+    static private readonly Dictionary<string, string> HostAssemblies = ((AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string) ?? "")
         .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-        .Select(Path.GetFileNameWithoutExtension)
-        .OfType<string>()
-        .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        .GroupBy(path => Path.GetFileNameWithoutExtension(path), StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
     private readonly AssemblyDependencyResolver _resolver;
     private readonly IReadOnlyList<string> _sharedPrefixes;
@@ -45,8 +44,37 @@ internal sealed class PipePluginLoadContext : AssemblyLoadContext
         return path is null ? IntPtr.Zero : LoadUnmanagedDllFromPath(path);
     }
 
+    /// <summary>
+    /// References of the assemblies loaded so far that the host provides in a lower version than the plugin was built against.
+    /// Such a plugin may fail at run time with <see cref="MissingMethodException"/> or <see cref="TypeLoadException"/>.
+    /// </summary>
+    public IEnumerable<(AssemblyName Reference, Version HostVersion)> FindOlderHostAssemblies(string except)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var assembly in Assemblies)
+        {
+            foreach (var reference in assembly.GetReferencedAssemblies())
+            {
+                if (reference.Name is not { } name
+                    || name.Equals(except, StringComparison.OrdinalIgnoreCase)
+                    || reference.Version is null
+                    || !seen.Add(name)
+                    || !IsShared(reference)
+                    || !HostAssemblies.TryGetValue(name, out var hostPath))
+                {
+                    continue;
+                }
+
+                if (AssemblyName.GetAssemblyName(hostPath).Version is { } hostVersion && reference.Version > hostVersion)
+                {
+                    yield return (reference, hostVersion);
+                }
+            }
+        }
+    }
+
     private bool IsShared(AssemblyName assemblyName)
         => assemblyName.Name is { } name
            && _sharedPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-           && (HostAssemblies.Contains(name) || _resolver.ResolveAssemblyToPath(assemblyName) is null);
+           && (HostAssemblies.ContainsKey(name) || _resolver.ResolveAssemblyToPath(assemblyName) is null);
 }

@@ -2,13 +2,28 @@ using gView.Pipe.Core.Options;
 using gView.Pipe.Core.Plugins;
 using gView.Pipe.Docs;
 
-// dotnet run --project src/gView.Pipe.Docs [-- <output folder>]
+// dotnet run --project src/gView.Pipe.Docs [-- [<output folder>] [--external-plugin <path to dll>]...]
 // Writes the node reference (one page per category, an index and the credential types) as Markdown.
-var output = args.Length > 0
-    ? Path.GetFullPath(args[0])
+// --external-plugin adds the nodes of a plugin outside the app, e.g. of a gView GIS installation (ADR 0044).
+var options = new PipeCoreOptions { PluginPath = null };
+string? outputArgument = null;
+for (var i = 0; i < args.Length; i++)
+{
+    if (args[i] == "--external-plugin" && i + 1 < args.Length)
+    {
+        options.ExternalPlugins.Add(args[++i]);
+    }
+    else
+    {
+        outputArgument ??= args[i];
+    }
+}
+
+var output = outputArgument is not null
+    ? Path.GetFullPath(outputArgument)
     : Path.Combine(FindRepositoryRoot(), "docs", "site", "en", "user-guide", "nodes");
 
-var catalog = PipePluginCatalog.Load(new PipeCoreOptions { PluginPath = null });
+var catalog = PipePluginCatalog.Load(options);
 foreach (var warning in catalog.Warnings)
 {
     Console.Error.WriteLine($"warning: {warning}");

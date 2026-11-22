@@ -30,6 +30,23 @@ pipe\
 
 A plugin is loaded into its own assembly context, so its dependencies don't clash with those of the app. Restart the app after adding or removing a plugin.
 
+## Plugins in other folders
+
+Some plugins live in the folder of another application whose assemblies they use, e.g. a plugin for gView GIS in the folder of a gView GIS installation. List their main DLLs with full paths in `Pipe:ExternalPlugins` of `_config/pipe.config`:
+
+```json
+"ExternalPlugins": [ "C:\\gView\\gView.Pipe.Plugins.Gis.dll" ]
+```
+
+Each is loaded into its own assembly context, like a plugin in `plugins\`, and its dependencies come from its folder. The other application must be installed on the same machine; in Docker, mount its folder into the container and list the path inside the container. A path that doesn't exist gives a warning in the log and is skipped. Restart the app after changing the list.
+
+## Warnings while loading
+
+The log shows a warning starting with `Plugins:` when a plugin
+
+- was built for another version of the app's contracts (`gView.Pipe.Abstraction`): it is skipped. Install a version of the plugin that fits the app.
+- was built for a newer version of the same contracts, or for a newer version of a library the app provides: it is loaded, but may fail when a node runs. Update the app or install an older plugin.
+
 ## Third-party plugins
 
 Copy the plugin folder into `plugins\`. Only install plugins from sources you trust: a plugin runs with the rights of the app and can do anything the app can do. How to write one is described in the [Developer Guide](../developer-guide/index.md).

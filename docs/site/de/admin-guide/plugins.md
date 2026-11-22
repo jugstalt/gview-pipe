@@ -30,6 +30,23 @@ pipe\
 
 Ein Plugin wird in einen eigenen Assembly-Kontext geladen, seine Abhängigkeiten kollidieren also nicht mit denen der App. Starte die App neu, nachdem du ein Plugin hinzugefügt oder entfernt hast.
 
+## Plugins in anderen Ordnern
+
+Manche Plugins liegen im Ordner einer anderen Anwendung, deren Assemblies sie benutzen, zum Beispiel ein Plugin für gView GIS im Ordner einer gView-GIS-Installation. Trage ihre Haupt-DLLs mit vollem Pfad in `Pipe:ExternalPlugins` von `_config/pipe.config` ein:
+
+```json
+"ExternalPlugins": [ "C:\\gView\\gView.Pipe.Plugins.Gis.dll" ]
+```
+
+Jedes wird wie ein Plugin in `plugins\` in einen eigenen Assembly-Kontext geladen, seine Abhängigkeiten kommen aus seinem Ordner. Die andere Anwendung muss auf derselben Maschine installiert sein; in Docker hängst du ihren Ordner in den Container ein und trägst den Pfad im Container ein. Ein Pfad, den es nicht gibt, ergibt eine Warnung im Log und wird übersprungen. Starte die App neu, nachdem du die Liste geändert hast.
+
+## Warnungen beim Laden
+
+Das Log zeigt eine Warnung, die mit `Plugins:` beginnt, wenn ein Plugin
+
+- für eine andere Version der Verträge der App (`gView.Pipe.Abstraction`) gebaut wurde: Es wird übersprungen. Installiere eine Version des Plugins, die zur App passt.
+- für eine neuere Version derselben Verträge gebaut wurde oder für eine neuere Version einer Bibliothek, die die App mitbringt: Es wird geladen, kann aber beim Ausführen eines Nodes fehlschlagen. Aktualisiere die App oder installiere ein älteres Plugin.
+
 ## Plugins von Dritten
 
 Kopiere den Plugin-Ordner nach `plugins\`. Installiere nur Plugins aus Quellen, denen du vertraust: Ein Plugin läuft mit den Rechten der App und kann alles tun, was die App kann. Wie man eines schreibt, steht im [Entwicklerhandbuch](../developer-guide/index.md) (nur auf Englisch).

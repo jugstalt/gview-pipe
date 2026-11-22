@@ -66,6 +66,26 @@ public sealed class PipePluginCatalog
             }
         }
 
+        var contexts = new List<(PipePluginLoadContext Context, string MainAssembly)>();
+
+        void LoadIsolated(string mainAssembly)
+        {
+            try
+            {
+                var context = new PipePluginLoadContext(mainAssembly, options.SharedAssemblyPrefixes);
+                var assembly = context.LoadFromAssemblyPath(mainAssembly);
+                if (IsAbstractionCompatible(assembly, mainAssembly, warnings))
+                {
+                    Add(assembly);
+                    contexts.Add((context, mainAssembly));
+                }
+            }
+            catch (Exception ex)
+            {
+                warnings.Add($"Can't load plugin {mainAssembly}: {ex.Message}");
+            }
+        }
+
         if (!string.IsNullOrWhiteSpace(options.PluginPath) && Directory.Exists(options.PluginPath))
         {
             foreach (var folder in Directory.GetDirectories(Path.GetFullPath(options.PluginPath)))
@@ -77,16 +97,21 @@ public sealed class PipePluginCatalog
                     continue;
                 }
 
-                try
-                {
-                    var context = new PipePluginLoadContext(mainAssembly, options.SharedAssemblyPrefixes);
-                    Add(context.LoadFromAssemblyPath(mainAssembly));
-                }
-                catch (Exception ex)
-                {
-                    warnings.Add($"Can't load plugin {mainAssembly}: {ex.Message}");
-                }
+                LoadIsolated(mainAssembly);
             }
+        }
+
+        // plugins outside the plugin folder, e.g. in a gView GIS installation (ADR 0044)
+        foreach (var path in options.ExternalPlugins.Where(p => !string.IsNullOrWhiteSpace(p)))
+        {
+            var mainAssembly = Path.GetFullPath(path);
+            if (!File.Exists(mainAssembly))
+            {
+                warnings.Add($"External plugin {mainAssembly} doesn't exist; skipped");
+                continue;
+            }
+
+            LoadIsolated(mainAssembly);
         }
 
         var nodes = new Dictionary<Guid, PipeNodeDescriptor>();
@@ -153,7 +178,49 @@ public sealed class PipePluginCatalog
             }
         }
 
+        // after the types are read, the contexts hold the dependencies the plugins needed so far
+        foreach (var (context, mainAssembly) in contexts)
+        {
+            try
+            {
+                foreach (var (reference, hostVersion) in context.FindOlderHostAssemblies(except: AbstractionName))
+                {
+                    warnings.Add($"Plugin {mainAssembly} was built against {reference.Name} {reference.Version}, but the host provides {hostVersion}; it may fail at run time");
+                }
+            }
+            catch (Exception ex)
+            {
+                warnings.Add($"Can't check the shared assemblies of plugin {mainAssembly}: {ex.Message}");
+            }
+        }
+
         return new PipePluginCatalog(assemblies, nodes.Values.ToList(), credentialTypes.Values.ToList(), startups, warnings);
+    }
+
+    static private readonly string AbstractionName = typeof(IPipeNode).Assembly.GetName().Name!;
+
+    static private bool IsAbstractionCompatible(Assembly assembly, string mainAssembly, List<string> warnings)
+    {
+        var referenced = assembly.GetReferencedAssemblies()
+            .FirstOrDefault(r => AbstractionName.Equals(r.Name, StringComparison.OrdinalIgnoreCase))
+            ?.Version;
+        var host = typeof(IPipeNode).Assembly.GetName().Version;
+        if (referenced is null || host is null)
+        {
+            return true;  // no contracts used, nothing to compare
+        }
+
+        switch (PipeAbstractionCompatibility.Check(referenced, host))
+        {
+            case PipeAbstractionCompatibilityResult.Incompatible:
+                warnings.Add($"Plugin {mainAssembly} was built against {AbstractionName} {referenced}, which doesn't fit the host's {host}; skipped");
+                return false;
+            case PipeAbstractionCompatibilityResult.Newer:
+                warnings.Add($"Plugin {mainAssembly} was built against {AbstractionName} {referenced}, newer than the host's {host}; contracts the host lacks will fail");
+                return true;
+            default:
+                return true;
+        }
     }
 
     static private PipeNodeDescriptor CreateNodeDescriptor(Type type, PipeNodeAttribute attribute, string source, List<string> warnings)

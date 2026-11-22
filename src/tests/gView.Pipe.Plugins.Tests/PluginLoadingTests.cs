@@ -3,6 +3,8 @@ using gView.Pipe.Abstraction.Execution;
 using gView.Pipe.Abstraction.Nodes;
 using gView.Pipe.Abstraction.Workflows;
 using gView.Pipe.Core.Extensions.DependencyInjection;
+using gView.Pipe.Core.Options;
+using gView.Pipe.Core.Plugins;
 using gView.Pipe.Abstraction.Serialization;
 using gView.Pipe.Abstraction.Storage;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,6 +59,35 @@ public sealed class PluginLoadingTests : IDisposable
 
         var execution = await provider.GetRequiredService<IPipeEngine>().ExecuteAsync(SampleWorkflow());
         Assert.True(execution.Status == PipeExecutionStatus.Success, execution.Error);
+    }
+
+    [Fact]
+    public void External_plugin_is_loaded_from_its_own_folder()
+    {
+        // a folder outside plugins/, as the app folder of gView GIS would be (ADR 0044)
+        var folder = Directory.CreateDirectory(Path.Combine(_pluginRoot, "..", "other-app")).FullName;
+        foreach (var file in Directory.GetFiles(AppContext.BaseDirectory, "gView.Pipe.Plugins.*"))
+        {
+            if (!Path.GetFileName(file).StartsWith("gView.Pipe.Plugins.Tests", StringComparison.OrdinalIgnoreCase))
+            {
+                File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+            }
+        }
+
+        var options = new PipeCoreOptions { PluginPath = null, ScanApplicationDirectory = false };
+        options.ExternalPlugins.Add(Path.Combine(folder, "gView.Pipe.Plugins.dll"));
+        options.ExternalPlugins.Add(Path.Combine(folder, "missing.dll"));
+
+        var catalog = PipePluginCatalog.Load(options);
+
+        var manual = Assert.Single(catalog.Nodes, n => n.Id == Guid.Parse(PipeBuiltInNodes.ManualTrigger));
+        Assert.Equal(typeof(PipeBuiltInNodes).GetFields().Length, catalog.Nodes.Count);
+        var context = AssemblyLoadContext.GetLoadContext(manual.NodeType.Assembly);
+        Assert.NotSame(AssemblyLoadContext.Default, context);
+        Assert.StartsWith(folder, manual.NodeType.Assembly.Location, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(catalog.Warnings, w => w.Contains("missing.dll") && w.Contains("doesn't exist"));
+        // the built-in plugin is built against the host's contracts
+        Assert.DoesNotContain(catalog.Warnings, w => w.Contains("gView.Pipe.Abstraction"));
     }
 
     [Fact]

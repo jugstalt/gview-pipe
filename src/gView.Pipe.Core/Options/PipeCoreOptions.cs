@@ -10,6 +10,13 @@ public class PipeCoreOptions
     /// </summary>
     public string? PluginPath { get; set; } = "plugins";
 
+    /// <summary>
+    /// Main assemblies of plugins outside <see cref="PluginPath"/>, e.g. a plugin in the folder of a gView GIS installation
+    /// that uses the assemblies next to it (ADR 0044). Each is loaded into its own AssemblyLoadContext,
+    /// its dependencies are resolved from its folder. Relative paths are resolved against the current directory.
+    /// </summary>
+    public List<string> ExternalPlugins { get; } = new();
+
     /// <summary>Load <see cref="ApplicationPluginPattern"/> assemblies from the application folder (built-in plugins).</summary>
     public bool ScanApplicationDirectory { get; set; } = true;
 

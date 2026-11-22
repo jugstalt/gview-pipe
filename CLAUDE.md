@@ -73,7 +73,7 @@ python -m mkdocs serve                 # live preview of the docs
 ./build.cmd Docs                       # static site in artifacts/docs/site
 ```
 
-The Shell keeps its runtime state in `src/gView.Pipe.Shell/data/`, which Git ignores; never commit it. Its settings (`Pipe:*`) are in `_config/pipe.config` (also ignored, never commit it), created on first start from the checked-in prototype `_setup/proto/pipe.config`; the login settings (`Pipe:Auth:*`) are in `_config/auth.config` the same way; `appsettings*.json` hold only ASP.NET Core settings like logging (see ADR 0012). It loads external plugins from `plugins/<Name>/<Name>.dll`.
+The Shell keeps its runtime state in `src/gView.Pipe.Shell/data/`, which Git ignores; never commit it. Its settings (`Pipe:*`) are in `_config/pipe.config` (also ignored, never commit it), created on first start from the checked-in prototype `_setup/proto/pipe.config`; the login settings (`Pipe:Auth:*`) are in `_config/auth.config` the same way; `appsettings*.json` hold only ASP.NET Core settings like logging (see ADR 0012). It loads external plugins from `plugins/<Name>/<Name>.dll` and from the DLL paths in `Pipe:ExternalPlugins`, e.g. a plugin inside a gView GIS installation that uses the assemblies next to it (ADR 0044). The catalog skips a plugin built against another line of `gView.Pipe.Abstraction` (major, or minor while 0.x).
 
 ## Documentation
 
