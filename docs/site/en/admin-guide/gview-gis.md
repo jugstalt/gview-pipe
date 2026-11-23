@@ -35,6 +35,8 @@ The connection string is a secret field: it can come from a secret source (see [
 
 Shape files can be read and added to, but gView can't change or remove features in them.
 
+Data sources through GDAL/OGR (*Other* with the OGR plugin GUID) need the GDAL libraries as in gView itself: set `GVIEW_GDAL_PATH` for the Pipe process. Without it the log shows `GDAL 3.x Exception` at start; the other data sources work anyway.
+
 ## Schema changes
 
 The node **Feature Class** lists and describes feature classes, and creates, truncates and deletes them. A Describe followed by a Create copies the structure of a feature class to another data source, e.g. to test Write Features against a copy.

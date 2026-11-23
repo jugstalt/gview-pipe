@@ -35,6 +35,8 @@ Der Connection String ist ein geheimes Feld: Er kann aus einer Secret-Quelle kom
 
 Shape-Dateien lassen sich lesen und ergänzen, aber gView kann darin keine Features ändern oder löschen.
 
+Datenquellen über GDAL/OGR (*Other* mit der GUID des OGR-Plugins) brauchen die GDAL-Bibliotheken wie in gView selbst: Setze `GVIEW_GDAL_PATH` für den Pipe-Prozess. Ohne die Variable zeigt das Log beim Start `GDAL 3.x Exception`; die anderen Datenquellen funktionieren trotzdem.
+
 ## Änderungen am Schema
 
 Der Node **Feature Class** listet und beschreibt Featureclasses, legt sie an, leert und löscht sie. Ein Describe mit anschließendem Create kopiert die Struktur einer Featureclass in eine andere Datenquelle, zum Beispiel um Write Features an einer Kopie zu testen.
