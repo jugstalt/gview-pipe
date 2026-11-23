@@ -1,6 +1,6 @@
 # gView-GIS-Plugin
 
-Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features**, **Feature Class** und **Copy Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join** und den Credential-Typ **gView Datasource**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien und gView-Feature-Datenbanken. Ein Feature wandert als GeoJSON-Item.
+Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features**, **Feature Class** und **Copy Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join**, den Node **Network Trace** und die Credential-Typen **gView Datasource** und **gView Network**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien und gView-Feature-Datenbanken. Ein Feature wandert als GeoJSON-Item.
 
 Das Plugin gehört zu gView GIS, nicht zum Pipe-Download. Es benutzt die gView-Assemblies neben sich, deshalb muss gView GIS auf derselben Maschine installiert sein.
 
@@ -71,6 +71,7 @@ Die Featureclass von Read Features, Write Features und Copy Feature Class ist ei
 - *Write fields* begrenzt die geschriebenen Felder (durch Komma getrennt, zum Beispiel `status`); andere Properties des Items bleiben draußen. *Write geometry* ist **If present**, **Never** (nur Attribute) oder **Always** (ein Item ohne Geometrie lässt sich nicht schreiben). *Key field* nennt das Feld, das ein Feature kennzeichnet, mit seinem Wert in den Properties des Items; leer, `id` oder das ID-Feld der Featureclass (zum Beispiel `FDB_OID`) nimmt die Objekt-ID aus dem `id` des Items, das Read Features setzt, sodass im Workflow gelesene und geänderte Features über ihre Objekt-ID aktualisiert werden. Ein Update ändert nichts, was es nicht bekommt: Mit `status` und ohne Geometrie ändert sich nur dieses Feld.
 - *Field mapping* benennt Properties unterwegs um: Feld der Featureclass → Property des Items. *Unknown properties* ignoriert Properties, für die die Featureclass kein Feld hat (das Log nennt sie einmal pro Lauf), oder macht sie zum Fehler.
 - *On error*: **Stop** lässt den Node beim ersten Item scheitern, das sich nicht schreiben lässt; vorher geschriebene Batches bleiben geschrieben, weil gView keine Transaktion über mehrere Aufrufe kennt. **Skip item** gibt dem Node einen Ausgang **Error** mit den gescheiterten Items und `error.message` und schreibt die übrigen; ein gescheiterter Batch wird noch einmal Item für Item geschrieben.
+- Der Modus **Update where** braucht keine Items: Er setzt feste *Values* (Feld → Wert, zum Beispiel `STAT_COLOR` → `999`) auf jedes Feature der *Where*-Klausel (zum Beispiel `STAT_COLOR IS NULL`; leer: alle Features). Er läuft in gView in Batches und gibt ein Item mit `updated` aus, der Anzahl der Features. Nimm ihn für einen Standardwert, bevor ein Workflow die berechneten Werte schreibt, zum Beispiel für Leitungen, die kein Abzweig erreicht (siehe [Netzwerk-Trace](#netzwerk-trace)).
 
 ## Räumliche Operationen
 
@@ -85,6 +86,42 @@ Die Featureclass von Read Features, Write Features und Copy Feature Class ist ei
 - *Voronoi*-Zellen lassen sich auf eine *Clip geometry* zuschneiden, ein Polygon oder eine Bounding Box `[minx, miny, maxx, maxy]` im `srs` der Items.
 - *Cut* zerschneidet die Polygone oder Linien von `main` entlang der Linien von `overlay`, ein Item je Stück mit den Properties seines Hauptfeatures. *Locate along line* sucht zu jedem Punkt von `main` die nächste Linie von `overlay` und ergänzt `position` (Abstand vom Anfang der Linie), `fraction`, `offset` (positiv links der Linie) und `distance`, mit dem *Prefix*; der Punkt kann auf die Linie einrasten (*Point on the line*), und *Locate max distance* begrenzt die Suche.
 - 3D-Koordinaten (Z) werden nicht unterstützt: Items sind 2D.
+
+## Netzwerk-Trace
+
+**Network Trace** sucht in einem Netz, das mit gView GIS gebaut wurde (in Carto, in der Server-Verwaltung oder mit gView.Cmd). Die Suche läuft in gView, deshalb gehen Netze mit Millionen Kanten nie durch den Workflow; nur das Ergebnis geht als Items weiter. Pipe baut keine Netze: Ändern sich die Daten, baue in gView neu.
+
+Lege ein Credential vom Typ **gView Network** an, mit dem Ordner des gebauten Netzes auf dem Pipe-Rechner, dem mit `network.json`, zum Beispiel `D:\gview\maps\grid.network`.
+
+Die Operation **Feeders** beschriftet jede Leitung mit der Quelle und dem Abzweig, an dem sie hängt, zum Beispiel um das Niederspannungsnetz nach Trafo und Anlagenverbinder einzufärben:
+
+| Parameter | Beispiel |
+|---|---|
+| *Sources* | `[Mittelspannung,Trafo,*]`: die Trafos; leer nimmt die Quellen der Ebene |
+| *Branches* | `[Niederspannung,Anlagenverbinder,*]`: die Kanten am Trafo, mit denen ein Abzweig beginnt |
+| *Tier* | `Niederspannung` |
+| *Output types* | `[Niederspannung,Leitung,*]`: die Kanten, die Items werden; leer: alle außer den Abzweigen |
+
+Die Suche beginnt am fernen Ende jedes Anlagenverbinders und hält an den Trafos, so bleiben die Abzweige eines Trafos getrennt. Jedes Item ist eine Leitung:
+
+```json
+{ "type": "Feature", "id": 88, "geometry": null,
+  "properties": { "layer": "Netz/Leitung", "oid": 88, "type": "Niederspannung.Leitung.Kabel", "kind": "Edge",
+                  "source": "Netz/Trafo#4711", "sourceOid": 4711, "branch": "Netz/Anlagenverbinder#123", "branchOid": 123,
+                  "cost": 41.5, "length": 63.2, "parts": 2 }, "srs": 31256 }
+```
+
+- Zum Einfärben der Karte schalte *Colour fields* ein: Die Items bekommen die Farbklasse des Trafos und des Abzweigs, Objekt-ID modulo *Colours* (zum Beispiel 100 ergibt 0 bis 99), unter den Namen aus *Source colour field* und *Branch colour field*, zum Beispiel `STAT_COLOR` und `ABZW_COLOR`. Mit *Only the colour fields* enthält ein Item nur `id` und diese beiden Felder: Hänge **Write Features** (Modus Update, ohne Key field) direkt an. Das ist viel schneller als ein Code- oder Set-Node über Hunderttausende Leitungen; ein Code-Node im Modus *Once for all items* bricht sogar am Speicherlimit seiner Script-Engine ab. Benachbarte Abzweige können dieselbe Farbklasse bekommen. Leitungen, die kein Abzweig erreicht, bekommen kein Item; für eine Farbe setze vorher ein **Write Features** im Modus **Update where**, zum Beispiel `STAT_COLOR` → `999` und `ABZW_COLOR` → `999` für alle Leitungen.
+- `id` ist die Objekt-ID der Leitung, wie bei Read Features. Zum Zurückschreiben anderer Werte setzt ein **Set**-Node mit *Keep only set fields* `id` = `{{ $json.id }}`, `properties.TRAFO` = `{{ $json.properties.sourceOid }}` und `properties.ABZWEIGID` = `{{ $json.properties.branchOid }}`, und **Write Features** (Modus Update, ohne Key field) aktualisiert damit die Leitungs-Feature-Class. Ohne *Keep only set fields* würden Properties wie `length` oder `type` gleichnamige Felder überschreiben; die fehlende Geometrie wird nie geschrieben.
+- `kind` ist `Multiple`, wenn eine Leitung von mehr als einem Anlagenverbinder erreicht wird, zum Beispiel bei einem Ring, der offen sein sollte. `source` und `branch` nennen dann alle, den günstigsten zuerst; `sourceOid`, `branchOid` und `cost` sind die des günstigsten. Ein Filter-Node findet sie.
+- *Open lines* ergänzt die Leitungen, die an einem erreichten Knoten hängen, aber von keinem Abzweig befahren wurden, typischerweise an der Trennstelle eines Rings abgeschaltet: `kind` ist `Open`, `source` und `branch` nennen die erreichten Enden, und mit *Colour fields* bekommen beide Felder die *Open colour* (Standard 998). Leitungen, die im Netz gar nicht verbunden sind, zum Beispiel durch einen Datenfehler, bekommen weiterhin kein Item.
+- `cost` ist die Länge (oder das *Weight*) vom Trafo bis zum nahen Ende der Leitung; `length` ist die Länge der Leitung.
+- Eine Leitung, die im Netz an Knoten geteilt ist, ergibt ein Item (`parts` zählt die Teile); mit *Group parts* aus gibt es ein Item je Teil mit `part`.
+Die Operation **Feeders of the input items** macht dasselbe, die Quellen sind aber die Eingangs-Items, zum Beispiel die Trafos eines Gebiets aus Read Features. *Node* sagt, welcher Netzknoten ein Item ist, als Layer#OID mit einem Ausdruck: `Trafo#{{ $json.id }}` für Items aus dem Trafo-Layer (die Item-ID ist die Objekt-ID) oder `{{ $json.properties.node }}`, wenn eine Property die Referenz enthält. Für einen Test mit einem Trafo brauchst du keine Items: nimm **Feeders** mit *Sources* `Trafo#4711`.
+
+Die Operation **Trace from the input items** macht je Eingangs-Item einen Trace von seinem *Node*, zum Beispiel `Kasten#{{ $json.id }}`, und ergänzt jedes Item um `start`. Mit einer Ebene hält er an den Quellen der Ebene. Items, deren Knoten nicht im Netz ist, werden mit einer Warnung im Log übersprungen.
+
+*Block*, *Unblock*, *Disable*, *Filter*, *Weight* und *Max cost* ändern die Suche wie in gView: *Disable* `Leitung#4576` schaltet zum Beispiel eine Leitung für diesen Lauf ab. Hat das Ergebnis mehr als *Max items* Items (Standard 100.000), schlägt der Node fehl, statt abzuschneiden: Teile den Lauf mit *Feeders of the input items* oder erhöhe die Grenze.
 
 ## Features als Items
 

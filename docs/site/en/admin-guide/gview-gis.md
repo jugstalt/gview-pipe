@@ -1,6 +1,6 @@
 # gView GIS plugin
 
-The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features**, **Feature Class** and **Copy Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, and the credential type **gView Datasource**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files and gView feature databases. A feature travels as a GeoJSON item.
+The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features**, **Feature Class** and **Copy Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, the node **Network Trace**, and the credential types **gView Datasource** and **gView Network**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files and gView feature databases. A feature travels as a GeoJSON item.
 
 The plugin is part of gView GIS, not of the Pipe download. It uses the gView assemblies next to it, so gView GIS has to be installed on the same machine.
 
@@ -71,6 +71,7 @@ The feature class of Read Features, Write Features and Copy Feature Class is a *
 - *Write fields* limits the fields written (comma-separated, e.g. `status`); other properties of the item stay out. *Write geometry* is **If present**, **Never** (only attributes) or **Always** (an item without geometry can't be written). *Key field* names the field that identifies a feature, with its value in the item's properties; empty, `id` or the id field of the feature class (e.g. `FDB_OID`) uses the object id in the item's `id`, which Read Features sets, so features read and changed in the workflow are updated by their object id. An update changes nothing it doesn't get: with `status` and no geometry only that field changes.
 - *Field mapping* renames properties on the way: field of the feature class → property of the item. *Unknown properties* ignores properties the feature class has no field for (the log names them once per run) or makes them an error.
 - *On error*: **Stop** fails the node at the first item that can't be written; batches written before stay written, because gView has no transaction across calls. **Skip item** gives the node an **Error** output with the items that failed and `error.message`, and writes the others; a batch that fails is written again item by item.
+- Mode **Update where** needs no items: it sets fixed *Values* (field → value, e.g. `STAT_COLOR` → `999`) on every feature of the *Where* clause (e.g. `STAT_COLOR IS NULL`; empty: all features). It runs inside gView in batches and outputs one item with `updated`, the number of features. Use it for a default before a workflow writes the computed values, e.g. lines that no feeder reaches (see [Network trace](#network-trace)).
 
 ## Spatial operations
 
@@ -85,6 +86,42 @@ The feature class of Read Features, Write Features and Copy Feature Class is a *
 - *Voronoi* cells can be cut to a *Clip geometry*, a polygon or a bounding box `[minx, miny, maxx, maxy]` in the `srs` of the items.
 - *Cut* splits the polygons or lines of `main` along the lines of `overlay`, one item per piece with the properties of its main feature. *Locate along line* finds the nearest overlay line of each main point and adds `position` (distance from the start of the line), `fraction`, `offset` (positive left of the line) and `distance`, with the *Prefix*; the point can snap to the line (*Point on the line*), and *Locate max distance* limits the search.
 - 3D coordinates (Z) are not supported: items are 2D.
+
+## Network trace
+
+**Network Trace** searches a network built with gView GIS (in Carto, the server administration or with gView.Cmd). The search runs inside gView, so networks of millions of edges never pass through the workflow; only the result goes on as items. Pipe doesn't build networks: build again in gView when the data has changed.
+
+Create a credential of the type **gView Network** with the folder of the built network on the Pipe machine, the one holding `network.json`, e.g. `D:\gview\maps\grid.network`.
+
+Operation **Feeders** labels every line with the source and the branch it hangs on, e.g. for colouring the low voltage network by transformer and connector:
+
+| Parameter | Example |
+|---|---|
+| *Sources* | `[Mittelspannung,Trafo,*]`: the transformers; empty takes the sources of the tier |
+| *Branches* | `[Niederspannung,Anlagenverbinder,*]`: the edges at a transformer that start a branch |
+| *Tier* | `Niederspannung` |
+| *Output types* | `[Niederspannung,Leitung,*]`: the edges that become items; empty: all but the branches |
+
+The search starts at the far end of each connector and stops at the transformers, so the connectors of one transformer stay apart. Each item is one line:
+
+```json
+{ "type": "Feature", "id": 88, "geometry": null,
+  "properties": { "layer": "Netz/Leitung", "oid": 88, "type": "Niederspannung.Leitung.Kabel", "kind": "Edge",
+                  "source": "Netz/Trafo#4711", "sourceOid": 4711, "branch": "Netz/Anlagenverbinder#123", "branchOid": 123,
+                  "cost": 41.5, "length": 63.2, "parts": 2 }, "srs": 31256 }
+```
+
+- To colour the map, switch on *Colour fields*: the items get the colour class of the transformer and of the branch, object id modulo *Colours* (e.g. 100 gives 0 to 99), under the names of *Source colour field* and *Branch colour field*, e.g. `STAT_COLOR` and `ABZW_COLOR`. With *Only the colour fields* an item holds only `id` and these two fields: connect **Write Features** (mode Update, no key field) directly. That is much faster than a Code or Set node over hundreds of thousands of lines; a Code node in *Once for all items* even stops at the memory limit of its script engine. Neighbouring branches may get the same colour class. Lines that no feeder reaches get no item; to give them a colour, put a **Write Features** in mode **Update where** first, e.g. `STAT_COLOR` → `999` and `ABZW_COLOR` → `999` for all lines.
+- `id` is the object id of the line, as with Read Features. To write other labels back, a **Set** node with *Keep only set fields* sets `id` = `{{ $json.id }}`, `properties.TRAFO` = `{{ $json.properties.sourceOid }}` and `properties.ABZWEIGID` = `{{ $json.properties.branchOid }}`, and **Write Features** (mode Update, no key field) updates the line feature class. Without *Keep only set fields*, properties such as `length` or `type` would overwrite fields of the same name; the missing geometry is never written.
+- `kind` is `Multiple` when a line is reached from more than one connector, e.g. a ring that should be open. `source` and `branch` then list all of them, cheapest first; `sourceOid`, `branchOid` and `cost` are those of the cheapest. Find them with a Filter node.
+- *Open lines* adds the lines that hang on a reached node but that no branch went along, typically switched off at the separation point of a ring: `kind` is `Open`, `source` and `branch` name the ends that were reached, and with *Colour fields* both fields get the *Open colour* (default 998). Lines that aren't connected in the network at all, e.g. by a data error, still get no item.
+- `cost` is the length (or the *Weight*) from the transformer to the near end of the line; `length` is the length of the line.
+- A line split at nodes in the network is one item (`parts` counts the pieces); *Group parts* off gives one item per piece with `part`.
+Operation **Feeders of the input items** does the same, but the sources are the input items, e.g. the transformers of one area read with Read Features. *Node* says which network node an item is, as Layer#OID with an expression: `Trafo#{{ $json.id }}` for items read from the transformer layer (the item id is the object id), or `{{ $json.properties.node }}` when a property holds the reference. For a test with one transformer you need no items: use **Feeders** with *Sources* `Trafo#4711`.
+
+Operation **Trace from the input items** runs one trace per input item from its *Node*, e.g. `Kasten#{{ $json.id }}`, and adds `start` to each item. With a tier it stops at the sources of the tier. Items whose node is not in the network are skipped with a warning in the log.
+
+*Block*, *Unblock*, *Disable*, *Filter*, *Weight* and *Max cost* change the search as in gView: e.g. *Disable* `Leitung#4576` switches a line off for this run. The node fails if the result has more than *Max items* (default 100,000) items, instead of cutting it: split the run with *Feeders of the input items* or raise the limit.
 
 ## Features as items
 
