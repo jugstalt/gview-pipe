@@ -1,6 +1,6 @@
 # gView-GIS-Plugin
 
-Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features** und **Write Features** und den Credential-Typ **gView Datasource**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien und gView-Feature-Datenbanken. Ein Feature wandert als GeoJSON-Item.
+Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features** und **Feature Class** und den Credential-Typ **gView Datasource**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien und gView-Feature-Datenbanken. Ein Feature wandert als GeoJSON-Item.
 
 Das Plugin gehört zu gView GIS, nicht zum Pipe-Download. Es benutzt die gView-Assemblies neben sich, deshalb muss gView GIS auf derselben Maschine installiert sein.
 
@@ -34,6 +34,14 @@ Lege ein Credential vom Typ **gView Datasource** an: die Art der Datenquelle und
 Der Connection String ist ein geheimes Feld: Er kann aus einer Secret-Quelle kommen (siehe [Secrets](secrets.md)).
 
 Shape-Dateien lassen sich lesen und ergänzen, aber gView kann darin keine Features ändern oder löschen.
+
+## Änderungen am Schema
+
+Der Node **Feature Class** listet und beschreibt Featureclasses, legt sie an, leert und löscht sie. Ein Describe mit anschließendem Create kopiert die Struktur einer Featureclass in eine andere Datenquelle, zum Beispiel um Write Features an einer Kopie zu testen.
+
+Anlegen, Ersetzen, Leeren und Löschen gehen nur, wenn im Credential **Allow schema changes** eingeschaltet ist. Die Vorgabe ist aus: Schalte es für Testdatenbanken ein, nicht für produktive Daten. Lesen und Schreiben einzelner Features mit Read Features und Write Features braucht es nicht.
+
+Einzelheiten der neuen Featureclass bestimmt das Ziel: eigene ID- und Geometriespalten (bei PostGIS zum Beispiel `gid` und `the_geom`) und die Groß- und Kleinschreibung der Namen. Create gibt das Schema aus, wie es angelegt wurde. Kann das gView-Plugin einer Datenquelle keine Featureclasses anlegen, gibt es einen Fehler.
 
 ## Features als Items
 

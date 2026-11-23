@@ -1,6 +1,6 @@
 # gView GIS plugin
 
-The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features** and **Write Features** and the credential type **gView Datasource**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files and gView feature databases. A feature travels as a GeoJSON item.
+The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features** and **Feature Class** and the credential type **gView Datasource**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files and gView feature databases. A feature travels as a GeoJSON item.
 
 The plugin is part of gView GIS, not of the Pipe download. It uses the gView assemblies next to it, so gView GIS has to be installed on the same machine.
 
@@ -34,6 +34,14 @@ Create a credential of the type **gView Datasource**: the type of the data sourc
 The connection string is a secret field: it can come from a secret source (see [Secrets](secrets.md)).
 
 Shape files can be read and added to, but gView can't change or remove features in them.
+
+## Schema changes
+
+The node **Feature Class** lists and describes feature classes, and creates, truncates and deletes them. A Describe followed by a Create copies the structure of a feature class to another data source, e.g. to test Write Features against a copy.
+
+Creating, replacing, truncating and deleting work only when **Allow schema changes** is on in the credential. It is off by default: switch it on for test databases, not for production data. Reading and writing single features with Read Features and Write Features don't need it.
+
+The target decides details of the new feature class: its own id and geometry columns (e.g. `gid` and `the_geom` in PostGIS) and the case of names. The output of Create is the schema as it was created. A data source whose gView plugin can't create feature classes gives an error.
 
 ## Features as items
 
