@@ -19,12 +19,14 @@ internal sealed class PipePluginLoadContext : AssemblyLoadContext
 
     private readonly AssemblyDependencyResolver _resolver;
     private readonly IReadOnlyList<string> _sharedPrefixes;
+    private readonly string _folder;
 
     public PipePluginLoadContext(string mainAssemblyPath, IReadOnlyList<string> sharedPrefixes)
         : base($"gView.Pipe.Plugin:{Path.GetFileNameWithoutExtension(mainAssemblyPath)}", isCollectible: false)
     {
         _resolver = new AssemblyDependencyResolver(mainAssemblyPath);
         _sharedPrefixes = sharedPrefixes;
+        _folder = Path.GetDirectoryName(mainAssemblyPath)!;
     }
 
     protected override Assembly? Load(AssemblyName assemblyName)
@@ -34,8 +36,21 @@ internal sealed class PipePluginLoadContext : AssemblyLoadContext
             return null;
         }
 
-        var path = _resolver.ResolveAssemblyToPath(assemblyName);
+        var path = _resolver.ResolveAssemblyToPath(assemblyName) ?? NextToMainAssembly(assemblyName);
         return path is null ? null : LoadFromAssemblyPath(path);
+    }
+
+    // an assembly next to the plugin that its deps.json doesn't list, e.g. a data source of the
+    // application the plugin lives in, which that application loads by scanning its folder (ADR 0044)
+    private string? NextToMainAssembly(AssemblyName assemblyName)
+    {
+        if (assemblyName.Name is not { } name)
+        {
+            return null;
+        }
+
+        var path = Path.Combine(_folder, $"{name}.dll");
+        return File.Exists(path) ? path : null;
     }
 
     protected override IntPtr LoadUnmanagedDll(string unmanagedDllName)

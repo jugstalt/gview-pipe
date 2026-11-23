@@ -14,6 +14,7 @@ Plugins are loaded from the app folder or from `plugins/<Name>/<Name>.dll`, so a
 - In process, not a worker process: items are JSON anyway, so a second process would add a protocol and start time without saving any conversion. A native crash of the plugin's dependencies takes the host down; that's accepted.
 - `SharedAssemblyPrefixes` stay the same for all plugins. When a plugin references a shared assembly (`System.*`, `Microsoft.Extensions.*`) in a higher version than the host loads, the catalog warns. An override per plugin follows only when it's needed.
 - Plugins are not unloaded; a change of `ExternalPlugins` needs a restart.
+- An assembly the plugin's `.deps.json` doesn't list is still taken from the plugin's folder when a file of that name is there. The other application may load such assemblies itself (gView scans its folder for data sources), and their dependencies have to resolve in the plugin's context.
 
 ### Abstraction compatibility
 
@@ -28,8 +29,8 @@ Plugins are loaded from the app folder or from `plugins/<Name>/<Name>.dll`, so a
 - Credential **gView Datasource**: the dataset type (a gView plugin) and a connection string, which may hold `secret:` references ([ADR 0033](0033-external-secrets.md)).
 - An item is one GeoJSON feature: `id` is the object id, `properties` the attributes, the geometry stays in the coordinate system of the source, whose EPSG code is in `srs`. Nodes reproject only when asked to. Dates become ISO strings, blobs are left out, curves are densified.
 - Volumes up to about 100,000 features go through Pipe as items; larger work, above all network traces, runs inside one node, and only its result goes on as items.
-- Stages: 1. Read Features (once per input item; where clause, spatial filter, fields, limit, target SRS) and Write Features (insert, update, upsert, delete by a key field; one transaction per run where the source allows it). 2. Geometry (per item), Spatial Aggregate (all items) and Spatial Join / Overlay (two inputs). 3. Network Trace on `gView.Framework.NetworkModel`: start points from the input items, one output item per edge found.
-- Tests and runnable examples (GeoJSON or Shape files as source) are in gview-gis. The Pipe docs have an admin page on installing the plugin; the node reference is generated when `gView.Pipe.Docs` runs with `ExternalPlugins` configured.
+- Stages: 1. Read Features (once per input item; where clause, spatial filter, fields, limit, target SRS) and Write Features (insert, update, upsert, delete by a key field). gView's write interface has no transaction across calls, so each batch (*Batch size*, default the suggestion of the source) is one transaction where the source supports it, not the whole run. The feature class is a text field for now; a choice from the data source would need the credential in `IPipeParameterOptions`. gView filters take no parameters: the where clause is fixed code text, values of items go through *Match field*/*Match value* and the key field, quoted by the node (numbers and text only). 2. Geometry (per item), Spatial Aggregate (all items) and Spatial Join / Overlay (two inputs). 3. Network Trace on `gView.Framework.NetworkModel`: start points from the input items, one output item per edge found.
+- Tests are in gview-gis (gView ADR 0004): the nodes run with a fake node context against a gView FDB in a SQLite file. The examples of the nodes are `"verified": false`, because the Pipe host can't run them without a data source. The Pipe docs have an admin page on installing the plugin; the node reference is generated when `gView.Pipe.Docs` runs with `ExternalPlugins` configured.
 
 ## Consequences
 

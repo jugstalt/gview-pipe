@@ -32,7 +32,7 @@ A plugin is loaded into its own assembly context, so its dependencies don't clas
 
 ## Plugins in other folders
 
-Some plugins live in the folder of another application whose assemblies they use, e.g. a plugin for gView GIS in the folder of a gView GIS installation. List their main DLLs with full paths in `Pipe:ExternalPlugins` of `_config/pipe.config`:
+Some plugins live in the folder of another application whose assemblies they use, e.g. the [gView GIS plugin](gview-gis.md) in the folder of a gView GIS installation. List their main DLLs with full paths in `Pipe:ExternalPlugins` of `_config/pipe.config`:
 
 ```json
 "ExternalPlugins": [ "C:\\gView\\gView.Pipe.Plugins.Gis.dll" ]

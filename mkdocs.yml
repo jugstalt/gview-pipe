@@ -62,6 +62,7 @@ plugins:
             Configuration: Konfiguration
             Authentication: Anmeldung
             Plugins: Plugins
+            gView GIS plugin: gView-GIS-Plugin
             Running scripts: Skripte ausführen
             Operations: Betrieb
             Security: Sicherheit
@@ -99,6 +100,7 @@ nav:
       - Command line: admin-guide/cli.md
       - User portal: admin-guide/portal.md
       - Plugins: admin-guide/plugins.md
+      - gView GIS plugin: admin-guide/gview-gis.md
       - Running scripts: admin-guide/scripts.md
       - Operations: admin-guide/operations.md
       - Security: admin-guide/security.md

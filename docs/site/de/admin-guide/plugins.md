@@ -32,7 +32,7 @@ Ein Plugin wird in einen eigenen Assembly-Kontext geladen, seine Abhängigkeiten
 
 ## Plugins in anderen Ordnern
 
-Manche Plugins liegen im Ordner einer anderen Anwendung, deren Assemblies sie benutzen, zum Beispiel ein Plugin für gView GIS im Ordner einer gView-GIS-Installation. Trage ihre Haupt-DLLs mit vollem Pfad in `Pipe:ExternalPlugins` von `_config/pipe.config` ein:
+Manche Plugins liegen im Ordner einer anderen Anwendung, deren Assemblies sie benutzen, zum Beispiel das [gView-GIS-Plugin](gview-gis.md) im Ordner einer gView-GIS-Installation. Trage ihre Haupt-DLLs mit vollem Pfad in `Pipe:ExternalPlugins` von `_config/pipe.config` ein:
 
 ```json
 "ExternalPlugins": [ "C:\\gView\\gView.Pipe.Plugins.Gis.dll" ]

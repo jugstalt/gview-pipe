@@ -1,0 +1,51 @@
+# gView GIS plugin
+
+The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features** and **Write Features** and the credential type **gView Datasource**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files and gView feature databases. A feature travels as a GeoJSON item.
+
+The plugin is part of gView GIS, not of the Pipe download. It uses the gView assemblies next to it, so gView GIS has to be installed on the same machine.
+
+## Installation
+
+1. Install gView GIS (server or web apps) in the same .NET version as Pipe. The app folder of both contains `gView.Pipe.Plugins.Gis.dll`; it does nothing in gView itself.
+2. List the DLL in `_config/pipe.config`:
+
+    ```json
+    "Pipe": {
+      "ExternalPlugins": [ "C:\\gView\\gView.Pipe.Plugins.Gis.dll" ]
+    }
+    ```
+
+3. Restart Pipe. The log shows warnings starting with `Plugins:` if the plugin doesn't fit (see [Plugins](plugins.md#warnings-while-loading)).
+
+In Docker, mount the gView folder into the container and list the path inside the container. The gView images have the plugin in `/app`; the folder of a Linux image needs a Linux Pipe, a Windows folder a Windows Pipe, because of the native libraries.
+
+## Data sources
+
+Create a credential of the type **gView Datasource**: the type of the data source and the connection string in the form gView uses, e.g.
+
+| Type | Connection string |
+|---|---|
+| PostGIS | `server=db;port=5432;database=gis;user id=pipe;password=…` |
+| SQL Server (geometry), SDE | `Server=db;Database=gis;Trusted_Connection=True` |
+| Shape files | the folder, e.g. `D:\data\shapes` |
+| GeoPackage | the file, e.g. `D:\data\gis.gpkg` |
+| gView FDB (SQLite) | `Data Source=D:\data\grid.fdb;dsname=grid` |
+
+The connection string is a secret field: it can come from a secret source (see [Secrets](secrets.md)).
+
+Shape files can be read and added to, but gView can't change or remove features in them.
+
+## Features as items
+
+One item is one feature:
+
+```json
+{ "type": "Feature", "id": 101, "geometry": { "type": "LineString", "coordinates": [[-68210.5, 214033.2], [-68180.1, 214051.9]] },
+  "properties": { "line_id": "L-1", "voltage": 400 }, "srs": 31256 }
+```
+
+- `id` is the object id of the feature.
+- The geometry stays in the coordinate system of the source; `srs` is its EPSG code (empty when gView doesn't know it). Unlike plain GeoJSON it isn't converted to WGS 84 unless *Target SRS* asks for it.
+- Dates become ISO text; binary fields are left out.
+
+Pipe keeps items in memory. Read some ten thousand features per run, not millions.
