@@ -52,3 +52,4 @@ Every execution is stored (`IPipeExecutionStore`), the last 50 per workflow, and
 - The engine gets replay data in `PipeExecutionRequest`; the pin data logic is shared by both.
 - Waiting for a slot is new for the runner; triggered runs keep being skipped.
 - The work is done in two steps: backoff, retention and index first; history page and replay second.
+- The saved item data is capped, and lists read only summaries: [ADR 0045](0045-execution-history-limits.md).

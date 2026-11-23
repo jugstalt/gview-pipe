@@ -239,7 +239,7 @@
                                        SelectedExecutionId="@_execution?.Id"
                                        OnChanged="@(() => MarkDirty("workflow"))"
                                        OnRestoreVersion="RestoreVersionAsync"
-                                       OnSelectExecution="ShowExecution" />
+                                       OnSelectExecution="ShowExecutionAsync" />
                 }
             </div>
         </div>
@@ -1659,6 +1659,19 @@
             _diagram.SelectModel(model, unselectOthers: false);
         }
         MarkDirty();
+    }
+
+    // the panel lists summaries; the selected execution is loaded on its own
+    private async Task ShowExecutionAsync(PipeExecutionSummary summary)
+    {
+        if (await ExecutionStore.GetAsync(_workflow.Id, summary.Id) is { } execution)
+        {
+            ShowExecution(execution);
+        }
+        else
+        {
+            Snackbar.Add("The execution doesn't exist anymore", Severity.Warning);
+        }
     }
 
     private void ShowExecution(PipeExecution execution)

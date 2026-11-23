@@ -202,7 +202,7 @@
     private IReadOnlyList<PipeWorkflow>? _workflows;
     private IReadOnlyList<PipeWorkflowGroup> _groups = [];
     private PipeWorkflowGroup? _group;
-    private readonly Dictionary<string, PipeExecution> _lastRuns = new();
+    private readonly Dictionary<string, PipeExecutionSummary> _lastRuns = new();
     private readonly HashSet<string> _running = new();
     private string? _search;
     private string? _loadedGroupId;
@@ -245,7 +245,7 @@
 
         foreach (var workflow in workflows)
         {
-            if ((await ExecutionStore.ListAsync(workflow.Id, 1)).FirstOrDefault() is { } last)
+            if (await LastRunAsync(workflow.Id) is { } last)
             {
                 _lastRuns[workflow.Id] = last;
             }
@@ -297,13 +297,17 @@
         _runningWorkflows = running;
         foreach (var workflowId in finished)
         {
-            if ((await ExecutionStore.ListAsync(workflowId, 1)).FirstOrDefault() is { } last)
+            if (await LastRunAsync(workflowId) is { } last)
             {
                 _lastRuns[workflowId] = last;
             }
         }
         StateHasChanged();
     }
+
+    // the summary only: a full execution can hold hundreds of MB of item data (ADR 0045)
+    private async Task<PipeExecutionSummary?> LastRunAsync(string workflowId)
+        => (await ExecutionStore.QueryAsync(new PipeExecutionQuery { WorkflowIds = [workflowId], MaxCount = 1 })).FirstOrDefault();
 
     private async Task OpenAsync(PipeWorkflow workflow)
     {
@@ -465,7 +469,7 @@
                 return;
             }
 
-            _lastRuns[workflow.Id] = execution;
+            _lastRuns[workflow.Id] = PipeExecutionSummary.From(execution);
             Snackbar.Add(execution.Status == PipeExecutionStatus.Success
                     ? $"{workflow.Name} finished"
                     : $"{workflow.Name}: {execution.Error}",
