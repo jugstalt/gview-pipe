@@ -1118,3 +1118,12 @@ div.gview-pipe-json-tree {
     margin: 0 0 6px;
     font-size: .8rem;
 }
+
+/* PipeCodeField: the editor didn't start (see the ErrorBoundary there) */
+.gview-pipe-code-field-failed {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    padding: 0 8px;
+}
