@@ -1,6 +1,6 @@
 # gView-GIS-Plugin
 
-Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features** und **Feature Class** und den Credential-Typ **gView Datasource**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien und gView-Feature-Datenbanken. Ein Feature wandert als GeoJSON-Item.
+Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features** und **Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join** und den Credential-Typ **gView Datasource**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien und gView-Feature-Datenbanken. Ein Feature wandert als GeoJSON-Item.
 
 Das Plugin gehört zu gView GIS, nicht zum Pipe-Download. Es benutzt die gView-Assemblies neben sich, deshalb muss gView GIS auf derselben Maschine installiert sein.
 
@@ -44,6 +44,15 @@ Der Node **Feature Class** listet und beschreibt Featureclasses, legt sie an, le
 Anlegen, Ersetzen, Leeren und Löschen gehen nur, wenn im Credential **Allow schema changes** eingeschaltet ist. Die Vorgabe ist aus: Schalte es für Testdatenbanken ein, nicht für produktive Daten. Lesen und Schreiben einzelner Features mit Read Features und Write Features braucht es nicht.
 
 Einzelheiten der neuen Featureclass bestimmt das Ziel: eigene ID- und Geometriespalten (bei PostGIS zum Beispiel `gid` und `the_geom`) und die Groß- und Kleinschreibung der Namen. Create gibt das Schema aus, wie es angelegt wurde. Kann das gView-Plugin einer Datenquelle keine Featureclasses anlegen, gibt es einen Fehler.
+
+## Räumliche Operationen
+
+**Geometry** ändert jedes Item (Buffer, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Fläche und Länge), **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Übernahme von Properties). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features.
+
+- Sie rechnen in den Koordinaten der Items. Buffer, Flächen, Längen und Abstände brauchen ein projiziertes Koordinatensystem in Metern: Items mit einem geographischen `srs` wie 4326 werden abgelehnt. Lies sie mit einem *Target SRS* wie 31256.
+- Items mit verschiedenem `srs` in einem Node sind ein Fehler; nichts wird still umgerechnet.
+- Ein leeres Ergebnis, zum Beispiel eine Linie außerhalb des Overlays beim Ausschneiden, lässt das Item wegfallen, außer *Keep empty results* ist an.
+- Die *Aggregates* von Dissolve ordnen einem Ausgabefeld eine Funktion zu: `count`, `sum(length)`, `min(…)`, `max(…)`, `avg(…)`, `first(…)`, `list(…)`.
 
 ## Features als Items
 

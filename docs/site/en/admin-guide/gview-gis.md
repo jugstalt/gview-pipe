@@ -1,6 +1,6 @@
 # gView GIS plugin
 
-The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features** and **Feature Class** and the credential type **gView Datasource**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files and gView feature databases. A feature travels as a GeoJSON item.
+The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features** and **Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, and the credential type **gView Datasource**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files and gView feature databases. A feature travels as a GeoJSON item.
 
 The plugin is part of gView GIS, not of the Pipe download. It uses the gView assemblies next to it, so gView GIS has to be installed on the same machine.
 
@@ -44,6 +44,15 @@ The node **Feature Class** lists and describes feature classes, and creates, tru
 Creating, replacing, truncating and deleting work only when **Allow schema changes** is on in the credential. It is off by default: switch it on for test databases, not for production data. Reading and writing single features with Read Features and Write Features don't need it.
 
 The target decides details of the new feature class: its own id and geometry columns (e.g. `gid` and `the_geom` in PostGIS) and the case of names. The output of Create is the schema as it was created. A data source whose gView plugin can't create feature classes gives an error.
+
+## Spatial operations
+
+**Geometry** changes each item (buffer, centroid, hull, simplify, make valid, densify, area and length), **Spatial Aggregate** computes from all items together (dissolve by fields with aggregates, union, Voronoi, Delaunay, hulls, line merge), and **Spatial Join** combines the items of its inputs `main` and `overlay` (intersect, clip, difference, join of properties). They need no data source: they work on the GeoJSON items, e.g. the output of Read Features.
+
+- They compute in the coordinates of the items. Buffers, areas, lengths and distances need a projected coordinate system in meters: items with a geographic `srs` such as 4326 are refused. Read them with a *Target SRS* such as 31256.
+- Items with different `srs` in one node are an error; nothing is projected silently.
+- An empty result, e.g. the clip of a line outside the overlay, drops the item unless *Keep empty results* is on.
+- Dissolve's *Aggregates* map an output property to a function: `count`, `sum(length)`, `min(…)`, `max(…)`, `avg(…)`, `first(…)`, `list(…)`.
 
 ## Features as items
 
