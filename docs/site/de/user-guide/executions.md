@@ -53,7 +53,15 @@ Wo du es startest:
 Ein Replay wartet, bis der Workflow einen freien Platz hat (**Max concurrent runs**), statt übersprungen zu werden. Speichere im Editor zuerst deine Änderungen: Das Replay führt den gespeicherten Workflow aus.
 
 !!! warning
-    Executions ohne gespeicherte Item-Daten (**Save item data of executions** ausgeschaltet) lassen sich nicht wiederholen. Dateien eines Laufs (Binärdaten) werden nach dessen Ende nicht aufbewahrt: Ein Node, der eine solche Datei im Replay liest, schlägt fehl.
+    Executions ohne gespeicherte Item-Daten (**Save item data of executions** ausgeschaltet) lassen sich nicht wiederholen. Ebenso wenig kann ein Replay einen Node verwenden, dessen gespeicherte Items gekürzt wurden (siehe *Große Läufe* unten): vom Anfang ist das der Trigger, ab einem Node jeder Node davor. Dateien eines Laufs (Binärdaten) werden nach dessen Ende nicht aufbewahrt: Ein Node, der eine solche Datei im Replay liest, schlägt fehl.
+
+## Große Läufe
+
+Von jedem Node behält die Historie pro Port die ersten **1 000 Items** und höchstens **20 MB** ihres JSON; die Zähler bleiben vollständig. Ein Workflow kann beides in seinem Panel ändern (**Items saved per port**, **MB saved per port**), die Instanz in der [Konfiguration](../admin-guide/configuration.md). Der Reiter der Ausgabe zeigt dann zum Beispiel `main (1,000 of 10,000)`.
+
+Der Editor zeigt 50 Items pro Port mit **Load 50 more** und kürzt lange Listen und Texte in einem Item, zum Beispiel die Koordinaten eines großen Polygons; **show all** zeigt dieses Item vollständig.
+
+Ein Lauf mit vielen großen Items (zum Beispiel 10 000 Polygone aus Read Features) sollte sein Ergebnis irgendwohin schreiben (eine Datei, eine Datenquelle), statt sich auf die Historie zu verlassen.
 
 ## Sensible Daten
 

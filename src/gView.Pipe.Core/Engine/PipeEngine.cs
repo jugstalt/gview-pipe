@@ -175,10 +175,20 @@ internal sealed class PipeEngine : IPipeEngine
 
     /// <summary>The stored outputs of a node in a replay, or null when it has none (it then runs).</summary>
     static private PortItems? ReplayedOutputs(PipeExecutionRequest request, HashSet<string> replayedNodeIds, string nodeId)
-        => replayedNodeIds.Contains(nodeId)
-           && request.ReplayOf?.NodeRuns.GetValueOrDefault(nodeId) is { Outputs: { } outputs, Status: PipeNodeRunStatus.Success or PipeNodeRunStatus.Skipped or PipeNodeRunStatus.Disabled }
-            ? outputs.ToDictionary(p => p.Key, p => (IReadOnlyList<PipeItem>)p.Value.Select(i => i.Clone()).ToList())
-            : null;
+    {
+        if (!replayedNodeIds.Contains(nodeId)
+            || request.ReplayOf?.NodeRuns.GetValueOrDefault(nodeId) is not { Outputs: { } outputs, Status: PipeNodeRunStatus.Success or PipeNodeRunStatus.Skipped or PipeNodeRunStatus.Disabled } run)
+        {
+            return null;
+        }
+
+        // replaying with silently missing items would be worse than no replay (ADR 0045)
+        if (outputs.Keys.FirstOrDefault(run.IsOutputTruncated) is { } port)
+        {
+            throw new PipeException($"The execution saved only {outputs[port].Count} of {run.OutputCounts[port]} items of '{run.NodeName}', so it can't be replayed from there; raise Items saved per port of the workflow for replays of large runs");
+        }
+        return outputs.ToDictionary(p => p.Key, p => (IReadOnlyList<PipeItem>)p.Value.Select(i => i.Clone()).ToList());
+    }
 
     /// <summary>Nodes that take part in the run: reachable from the start nodes and, for "run to here", leading to the target.</summary>
     static private HashSet<string> ResolveActiveNodes(PipeWorkflowGraph graph, HashSet<string> startNodeIds, PipeExecutionRequest request)

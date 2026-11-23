@@ -22,6 +22,47 @@ static public class PipeJsonText
     static public string ToIndentedJson(JsonNode? value) => value?.ToJsonString(Indented) ?? "null";
 
     /// <summary>
+    /// A copy for display with arrays cut after <paramref name="maxArray"/> elements and long texts after
+    /// <paramref name="maxText"/> characters, e.g. the coordinates of a large polygon (ADR 0045);
+    /// <paramref name="shortened"/> tells whether anything was cut.
+    /// </summary>
+    static public JsonNode? Shorten(JsonNode? value, out bool shortened, int maxArray = 20, int maxText = 2000)
+    {
+        var cut = false;
+        JsonNode? Copy(JsonNode? node)
+        {
+            switch (node)
+            {
+                case JsonObject obj:
+                    var copy = new JsonObject();
+                    foreach (var (name, child) in obj)
+                    {
+                        copy[name] = Copy(child);
+                    }
+                    return copy;
+                case JsonArray array:
+                    var result = new JsonArray(array.Take(maxArray).Select(Copy).ToArray());
+                    if (array.Count > maxArray)
+                    {
+                        cut = true;
+                        result.Add($"… {array.Count - maxArray:N0} more entries");
+                    }
+                    return result;
+                case JsonValue text when text.GetValueKind() == System.Text.Json.JsonValueKind.String && text.GetValue<string>().Length > maxText:
+                    cut = true;
+                    var s = text.GetValue<string>();
+                    return $"{s[..maxText]}… ({s.Length - maxText:N0} more characters)";
+                default:
+                    return node?.DeepClone();
+            }
+        }
+
+        var shortenedValue = Copy(value);
+        shortened = cut;
+        return shortenedValue;
+    }
+
+    /// <summary>
     /// Text typed by the user to a JSON value: expressions and plain words stay strings,
     /// valid JSON (numbers, true, objects, …) becomes typed. Empty text is null.
     /// </summary>

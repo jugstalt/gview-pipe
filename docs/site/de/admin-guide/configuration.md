@@ -33,6 +33,8 @@ Die Variable `PIPE_CONFIG_PATH` verlegt den Ordner `_config`. Die Startskripte u
 | `Pipe:PublicUrl` | keine | Adresse, unter der Benutzer die App öffnen, zum Beispiel `https://pipe.example.com`. Fehler-Workflows bekommen einen Link zum fehlgeschlagenen Lauf (`execution.url`). |
 | `Pipe:ExecutionRetention` | `50` | Executions, die je Workflow behalten werden. Ein Workflow kann einen eigenen Wert setzen. |
 | `Pipe:ExecutionRetentionDays` | `0` | Tage, die Executions behalten werden; `0` bedeutet keine Grenze. Ein Workflow kann einen eigenen Wert setzen. Ältere Executions werden einmal am Tag und nach jedem Lauf gelöscht. |
+| `Pipe:Executions:MaxSavedItems` | `1000` | Items, die eine Execution pro Node und Port behält; der Rest wird nur gezählt. Ein Workflow kann einen eigenen Wert setzen. |
+| `Pipe:Executions:MaxSavedMegabytes` | `20` | Megabyte Item-JSON, die eine Execution pro Node und Port behält. Ein Workflow kann einen eigenen Wert setzen. |
 | `Pipe:WorkflowVersions` | `50` | Gespeicherte [Versionen](operations.md#workflow-versionen) pro Workflow; `0` behält keine. |
 | `Pipe:AuditRetentionDays` | `365` | Tage, die das [Audit-Log](operations.md#audit-log) behalten wird, in ganzen Monaten; `0` bedeutet keine Grenze. |
 

@@ -149,18 +149,9 @@ internal sealed class PipeWorkflowRunner : IPipeWorkflowRunner
             var execution = await _engine.ExecuteAsync(workflow, request, cancellation.Token);
             finished = execution;
 
-            var toStore = execution;
-            if (!workflow.Settings.SaveExecutionData)
-            {
-                toStore = PipeJson.Clone(execution);
-                toStore.DataSaved = false;
-                // counts and logs stay; logs are diagnostics, not item data
-                foreach (var run in toStore.NodeRuns.Values)
-                {
-                    run.Inputs = null;
-                    run.Outputs = null;
-                }
-            }
+            // the first items of each port up to the limits, or none (ADR 0045); counts and logs stay
+            var (maxItems, maxBytes) = PipeExecutionData.Limits(workflow.Settings, _options.Executions);
+            var toStore = PipeExecutionData.Limit(execution, maxItems, maxBytes, withData: workflow.Settings.SaveExecutionData);
 
             // the history is written even if the caller canceled
             await _executionStore.SaveAsync(toStore, CancellationToken.None);

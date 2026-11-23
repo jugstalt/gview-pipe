@@ -1,4 +1,5 @@
 @using gView.Pipe.Abstraction.Data
+@using System.Text.Json.Nodes
 @using Microsoft.JSInterop
 @inject IJSRuntime JS
 
@@ -31,14 +32,20 @@ else
     <MudTabs Elevation="0" Rounded="false" Class="gview-pipe-output-tabs" MinimumTabWidth="60px">
         @foreach (var (port, items) in Items)
         {
-            <MudTabPanel Text="@($"{port} ({items.Count})")">
+            var total = Math.Max(Counts.GetValueOrDefault(port), items.Count);
+            var limit = _shown.GetValueOrDefault(port, PageSize);
+            <MudTabPanel Text="@(total > items.Count ? $"{port} ({items.Count:N0} of {total:N0})" : $"{port} ({items.Count})")">
                 @if (items.Count == 0)
                 {
                     <MudText Typo="Typo.body2" Class="mud-text-secondary">No items.</MudText>
                 }
+                @if (total > items.Count)
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">The history kept the first @items.Count.ToString("N0") of @total.ToString("N0") items (limits of the workflow's execution data).</MudText>
+                }
                 @if (_mode == TableMode && items.Count > 0)
                 {
-                    var shown = items.Take(MaxItems).ToList();
+                    var shown = items.Take(limit).ToList();
                     var columns = shown.SelectMany(i => i.Json.Select(p => p.Key)).Distinct().ToList();
                     var files = shown.Any(i => i.Binary.Count > 0);
                     <div class="gview-pipe-items-table">
@@ -80,21 +87,31 @@ else
                         </table>
                     </div>
                 }
-                @foreach (var (item, index) in items.Take(_mode == TableMode ? 0 : MaxItems).Select((item, index) => (item, index)))
+                @foreach (var (item, index) in items.Take(_mode == TableMode ? 0 : limit).Select((item, index) => (item, index)))
                 {
+                    // long arrays and texts are cut for display, e.g. the coordinates of large polygons (ADR 0045)
+                    var full = _expanded.Contains((port, index));
+                    var shortened = false;
+                    var json = full ? item.Json : (JsonObject)PipeJsonText.Shorten(item.Json, out shortened)!;
                     <div class="gview-pipe-item">
-                        <div class="gview-pipe-item-index">#@index</div>
+                        <div class="gview-pipe-item-index">
+                            #@index
+                            @if (!full && shortened)
+                            {
+                                <MudLink Typo="Typo.caption" Class="ml-2" OnClick="() => _expanded.Add((port, index))">show all</MudLink>
+                            }
+                        </div>
                         @if (_mode == TextMode)
                         {
-                            <PipeItemText Value="item.Json" />
+                            <PipeItemText Value="json" />
                         }
                         else if (OnSelectPath.HasDelegate)
                         {
-                            <PipeJsonTree Value="item.Json" OnSelectPath="OnSelectPath" />
+                            <PipeJsonTree Value="json" OnSelectPath="OnSelectPath" />
                         }
                         else
                         {
-                            <pre class="gview-pipe-code">@PipeJsonText.ToIndentedJson(item.Json)</pre>
+                            <pre class="gview-pipe-code">@PipeJsonText.ToIndentedJson(json)</pre>
                         }
                         @foreach (var (name, binary) in item.Binary)
                         {
@@ -102,9 +119,12 @@ else
                         }
                     </div>
                 }
-                @if (items.Count > MaxItems)
+                @if (items.Count > limit)
                 {
-                    <MudText Typo="Typo.caption" Class="mud-text-secondary">… @(items.Count - MaxItems) more items</MudText>
+                    <div class="d-flex align-center">
+                        <MudText Typo="Typo.caption" Class="mud-text-secondary">… @((items.Count - limit).ToString("N0")) more items</MudText>
+                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Class="ml-2" OnClick="() => _shown[port] = limit + PageSize">Load @PageSize more</MudButton>
+                    </div>
                 }
             </MudTabPanel>
         }
@@ -112,8 +132,25 @@ else
 }
 
 @code {
-    private const int MaxItems = 50;
+    private const int PageSize = 50;
     private const string ModeKey = "gview-pipe.items.mode";
+
+    // items shown per port, and the items shown without shortening
+    private readonly Dictionary<string, int> _shown = new();
+    private readonly HashSet<(string Port, int Index)> _expanded = new();
+    private Dictionary<string, List<PipeItem>>? _items;
+
+    protected override void OnParametersSet()
+    {
+        _mode ??= DefaultMode;
+        if (!ReferenceEquals(_items, Items))
+        {
+            // other items (another node or run): start again with the first page
+            _items = Items;
+            _shown.Clear();
+            _expanded.Clear();
+        }
+    }
 
     /// <summary>Items per port; null when the execution did not store item data.</summary>
     [Parameter] public Dictionary<string, List<PipeItem>>? Items { get; set; }
@@ -131,8 +168,6 @@ else
     [Parameter] public string DefaultMode { get; set; } = JsonMode;
 
     private string? _mode;
-
-    protected override void OnParametersSet() => _mode ??= DefaultMode;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -162,8 +197,12 @@ else
         catch (JSException) { }
     }
 
-    static private string CellText(System.Text.Json.Nodes.JsonNode? value)
-        => value is System.Text.Json.Nodes.JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.String
+    // a cell shows at most 200 characters, e.g. of a geometry
+    static private string CellText(JsonNode? value)
+    {
+        var text = value is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.String
             ? v.GetValue<string>()
-            : value?.ToJsonString() ?? "null";
+            : PipeJsonText.Shorten(value, out _, maxArray: 5)?.ToJsonString() ?? "null";
+        return text.Length > 200 ? text[..200] + "…" : text;
+    }
 }

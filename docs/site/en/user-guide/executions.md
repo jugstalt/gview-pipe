@@ -53,7 +53,15 @@ Where you start it:
 A replay waits until the workflow has a free run slot (**Max concurrent runs**) instead of being skipped. In the editor, save your changes first: the replay runs the saved workflow.
 
 !!! warning
-    Executions stored without item data (**Save item data of executions** switched off) can't be replayed. Files of a run (binary data) are not kept after it ends: a node that reads such a file in a replay fails.
+    Executions stored without item data (**Save item data of executions** switched off) can't be replayed. Nor can a replay use a node whose saved items were cut (see *Large runs* below): from the start that is the trigger, from a node every node before it. Files of a run (binary data) are not kept after it ends: a node that reads such a file in a replay fails.
+
+## Large runs
+
+Of every node, the history keeps per port the first **1,000 items** and at most **20 MB** of their JSON; the counts stay complete. A workflow can change both in its panel (**Items saved per port**, **MB saved per port**), the instance in the [configuration](../admin-guide/configuration.md). The output tab then reads e.g. `main (1,000 of 10,000)`.
+
+The editor shows 50 items per port with **Load 50 more**, and cuts long lists and texts in an item, e.g. the coordinates of a large polygon; **show all** shows that item in full.
+
+A run with many large items (e.g. 10,000 polygons from Read Features) should write its result somewhere (a file, a data source) instead of relying on the history.
 
 ## Sensitive data
 

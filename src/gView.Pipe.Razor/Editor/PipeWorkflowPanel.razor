@@ -127,6 +127,15 @@
                          HelperText="0: no limit; empty: the instance setting" Clearable="true"
                          Value="Workflow.Settings.ExecutionRetentionDays" ValueChanged="v => ChangeAsync(() => Workflow.Settings.ExecutionRetentionDays = v)" />
     </MudStack>
+    @* how much of each port a run keeps; replays from a node need its items complete (ADR 0045) *@
+    <MudStack Row="true" Spacing="2">
+        <MudNumericField T="int?" Immediate="true" DebounceInterval="300" Label="Items saved per port" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0"
+                         HelperText="Empty: the instance setting (1,000)" Clearable="true" Disabled="!Workflow.Settings.SaveExecutionData"
+                         Value="Workflow.Settings.MaxSavedItems" ValueChanged="v => ChangeAsync(() => Workflow.Settings.MaxSavedItems = v)" />
+        <MudNumericField T="int?" Immediate="true" DebounceInterval="300" Label="MB saved per port" Variant="Variant.Outlined" Margin="Margin.Dense" Min="0"
+                         HelperText="Empty: the instance setting (20)" Clearable="true" Disabled="!Workflow.Settings.SaveExecutionData"
+                         Value="Workflow.Settings.MaxSavedMegabytes" ValueChanged="v => ChangeAsync(() => Workflow.Settings.MaxSavedMegabytes = v)" />
+    </MudStack>
             </MudStack>
         </ChildContent>
     </MudExpansionPanel>

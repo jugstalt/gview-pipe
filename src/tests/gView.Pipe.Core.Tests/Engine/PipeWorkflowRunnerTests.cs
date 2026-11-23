@@ -175,6 +175,91 @@ public class PipeWorkflowRunnerTests
     }
 
     [Fact]
+    public async Task Stored_items_are_capped_per_port_but_counted_in_full()
+    {
+        using var services = PipeTestHost.Create();
+        var runner = services.GetRequiredService<IPipeWorkflowRunner>();
+        var workflow = new PipeWorkflowBuilder()
+            .Node("emit", TestNodeIds.Emit, new { items = Enumerable.Range(1, 5).Select(n => new { n }).ToArray() })
+            .Node("echo", TestNodeIds.Echo)
+            .Connect("emit", "echo")
+            .Configure(w => w.Settings.MaxSavedItems = 3)
+            .Build();
+
+        var execution = await runner.RunAsync(workflow);
+        var stored = await services.GetRequiredService<IPipeExecutionStore>().GetAsync(workflow.Id, execution!.Id);
+
+        // the caller gets everything, the history the first items (ADR 0045)
+        Assert.Equal(5, execution.NodeRuns["echo"].Outputs!["main"].Count);
+        Assert.Equal([1, 2, 3], stored!.NodeRuns["echo"].Outputs!["main"].Select(i => i.Json["n"]!.GetValue<int>()));
+        Assert.Equal(5, stored.NodeRuns["echo"].OutputCounts["main"]);
+        Assert.True(stored.NodeRuns["echo"].IsOutputTruncated("main"));
+        Assert.True(stored.NodeRuns["echo"].IsInputTruncated("main"));
+        Assert.True(stored.DataSaved);
+    }
+
+    [Fact]
+    public async Task Stored_items_are_capped_by_size()
+    {
+        using var services = PipeTestHost.Create();
+        var runner = services.GetRequiredService<IPipeWorkflowRunner>();
+        var big = new string('x', 400_000);
+        var workflow = new PipeWorkflowBuilder()
+            .Node("emit", TestNodeIds.Emit, new { items = Enumerable.Range(1, 5).Select(n => new { n, big }).ToArray() })
+            .Configure(w => w.Settings.MaxSavedMegabytes = 1)
+            .Build();
+
+        var execution = await runner.RunAsync(workflow);
+        var stored = await services.GetRequiredService<IPipeExecutionStore>().GetAsync(workflow.Id, execution!.Id);
+
+        Assert.Equal(2, stored!.NodeRuns["emit"].Outputs!["main"].Count);   // 2 · 400 KB fit into 1 MB, 3 don't
+        Assert.True(stored.NodeRuns["emit"].IsOutputTruncated("main"));
+    }
+
+    [Fact]
+    public async Task Small_runs_are_stored_completely()
+    {
+        using var services = PipeTestHost.Create();
+        var runner = services.GetRequiredService<IPipeWorkflowRunner>();
+        var workflow = new PipeWorkflowBuilder()
+            .Node("emit", TestNodeIds.Emit, new { items = new[] { new { n = 1 }, new { n = 2 } } })
+            .Build();
+
+        var execution = await runner.RunAsync(workflow);
+        var stored = await services.GetRequiredService<IPipeExecutionStore>().GetAsync(workflow.Id, execution!.Id);
+
+        Assert.Equal(2, stored!.NodeRuns["emit"].Outputs!["main"].Count);
+        Assert.False(stored.NodeRuns["emit"].HasTruncatedData());
+    }
+
+    [Fact]
+    public async Task Replays_that_need_truncated_items_are_refused()
+    {
+        using var services = PipeTestHost.Create();
+        var runner = services.GetRequiredService<IPipeWorkflowRunner>();
+        var workflow = new PipeWorkflowBuilder()
+            .Node("emit", TestNodeIds.Emit, new { items = Enumerable.Range(1, 5).Select(n => new { n }).ToArray() })
+            .Node("echo", TestNodeIds.Echo)
+            .Connect("emit", "echo")
+            .Configure(w => w.Settings.MaxSavedItems = 3)
+            .Build();
+        await services.GetRequiredService<IPipeWorkflowStore>().SaveAsync(workflow);
+        var original = await runner.RunAsync(workflow.Id);
+
+        // from the start the trigger's stored output is used, from echo the outputs of emit: both are cut
+        foreach (var from in new string?[] { null, "echo" })
+        {
+            var refused = await Record.ExceptionAsync(async () =>
+            {
+                var replay = await runner.ReplayAsync(workflow.Id, original!.Id, from);
+                Assert.Equal(PipeExecutionStatus.Error, replay.Status);
+                throw new gView.Pipe.Abstraction.PipeException(replay.Error!);
+            });
+            Assert.Contains("saved only 3 of 5", refused?.Message);
+        }
+    }
+
+    [Fact]
     public async Task Executions_stored_without_data_cant_be_replayed()
     {
         using var services = PipeTestHost.Create();

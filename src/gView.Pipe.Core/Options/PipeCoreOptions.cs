@@ -49,6 +49,9 @@ public class PipeCoreOptions
     /// <summary>Days executions are kept; 0 = no limit. Workflows can override both.</summary>
     public int ExecutionRetentionDays { get; set; }
 
+    /// <summary>How much item data each execution keeps (ADR 0045); workflows can override it.</summary>
+    public PipeExecutionOptions Executions { get; } = new();
+
     /// <summary>Days entries of the audit log are kept (whole months); 0 = no limit (ADR 0022).</summary>
     public int AuditRetentionDays { get; set; } = 365;
 

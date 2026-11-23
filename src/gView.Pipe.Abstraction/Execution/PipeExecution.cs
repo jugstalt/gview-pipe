@@ -65,6 +65,18 @@ public sealed class PipeNodeRun
 
     /// <summary>What the node logged during this run, plus the engine's messages about it (retries, errors).</summary>
     public List<PipeLogEntry> Logs { get; set; } = new();
+
+    /// <summary>The saved items of the output port are only the first ones of <see cref="OutputCounts"/> (ADR 0045).</summary>
+    public bool IsOutputTruncated(string port)
+        => Outputs?.GetValueOrDefault(port) is { } items && items.Count < OutputCounts.GetValueOrDefault(port);
+
+    /// <summary>The saved items of the input port are only the first ones of <see cref="InputCounts"/> (ADR 0045).</summary>
+    public bool IsInputTruncated(string port)
+        => Inputs?.GetValueOrDefault(port) is { } items && items.Count < InputCounts.GetValueOrDefault(port);
+
+    /// <summary>Any port of the run saved fewer items than it had.</summary>
+    public bool HasTruncatedData()
+        => (Outputs?.Keys.Any(IsOutputTruncated) ?? false) || (Inputs?.Keys.Any(IsInputTruncated) ?? false);
 }
 
 public sealed record PipeLogEntry(DateTimeOffset Timestamp, LogLevel Level, string Message);

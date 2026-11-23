@@ -68,6 +68,12 @@ public sealed class PipeWorkflowSettings
     /// <summary>When false, executions are stored without item data (status only).</summary>
     public bool SaveExecutionData { get; set; } = true;
 
+    /// <summary>Items saved per node and port; null = the instance setting (ADR 0045).</summary>
+    public int? MaxSavedItems { get; set; }
+
+    /// <summary>Megabytes of item JSON saved per node and port; null = the instance setting (ADR 0045).</summary>
+    public int? MaxSavedMegabytes { get; set; }
+
     /// <summary>Executions kept for this workflow; null = the instance setting.</summary>
     public int? ExecutionRetention { get; set; }
 
