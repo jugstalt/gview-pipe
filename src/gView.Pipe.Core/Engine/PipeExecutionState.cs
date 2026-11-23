@@ -50,7 +50,8 @@ internal sealed class PipeExecutionState
         ExecutionId = Execution.Id,
         Environment = Execution.Environment,
         Variables = Variables.Values,
-        Input = input?.Select(i => i.Json).ToList(),
+        // a view, not a copy: the scope is made once per item
+        Input = input is null ? null : new JsonView(input),
         NodeItems = MainOutput
     };
 
@@ -59,4 +60,13 @@ internal sealed class PipeExecutionState
         => _nodeIdsByName.TryGetValue(nodeName, out var id) && Outputs.TryGetValue(id, out var ports)
             ? ports.TryGetValue(PipePorts.Main, out var items) ? items.Select(i => i.Json).ToList() : []
             : null;
+
+    /// <summary>The JSON of the items, without copying the list.</summary>
+    private sealed class JsonView(IReadOnlyList<PipeItem> items) : IReadOnlyList<JsonObject>
+    {
+        public JsonObject this[int index] => items[index].Json;
+        public int Count => items.Count;
+        public IEnumerator<JsonObject> GetEnumerator() => items.Select(i => i.Json).GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 }

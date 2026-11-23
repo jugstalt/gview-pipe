@@ -47,9 +47,12 @@ public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScript
                 return typeof name === 'string' && __hasVar(name) ? { value: __var(name), enumerable: true, configurable: true } : undefined;
             }
         });
+        // the input items are converted on the first use only: a node evaluates expressions once per item, and converting
+        // all items every time made that quadratic (9,000 items: 81 million conversions)
+        var __inputItems;
         var $input = {
-            all: function () { return __input; },
-            first: function () { return __input.length > 0 ? __input[0] : undefined; }
+            all: function () { if (__inputItems === undefined) __inputItems = __input(); return __inputItems; },
+            first: function () { var items = $input.all(); return items.length > 0 ? items[0] : undefined; }
         };
         var console = {
             log: function () {
@@ -149,7 +152,7 @@ public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScript
                 : throw new PipeExpressionException($"Variable '{name}' is not defined in environment {scope.Environment}")));
         engine.SetValue("__hasVar", new Func<string, bool>(variables.ContainsKey));
         engine.SetValue("__varNames", ToJs(engine, new JsonArray(variables.Keys.Order(StringComparer.Ordinal).Select(k => (JsonNode)JsonValue.Create(k)!).ToArray())));
-        engine.SetValue("__input", ToJs(engine, ToArray(scope.Input ?? [])));
+        engine.SetValue("__input", new Func<JsValue>(() => ToJs(engine, ToArray(scope.Input ?? []))));
         engine.SetValue("__nodeItems", new Func<string, JsValue>(name =>
             scope.NodeItems?.Invoke(name) is { } items ? ToJs(engine, ToArray(items)) : JsValue.Undefined));
         engine.SetValue("__log", new Action<string>(log ?? (_ => { })));

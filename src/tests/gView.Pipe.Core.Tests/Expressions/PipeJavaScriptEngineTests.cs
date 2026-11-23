@@ -70,6 +70,29 @@ public class PipeJavaScriptEngineTests
     }
 
     [Fact]
+    public void The_input_items_are_read_only_when_an_expression_uses_them()
+    {
+        // a node evaluates once per item: reading all input items every time made 9,000 items take hours
+        var input = new CountingList([new JsonObject { ["n"] = 1 }, new JsonObject { ["n"] = 2 }]);
+        var scope = new PipeExpressionScope { Json = new JsonObject { ["name"] = "gView" }, Input = input };
+
+        Assert.Equal("gView", _engine.Evaluate("{{ $json.name }}", scope)!.GetValue<string>());
+        Assert.Equal(0, input.Reads);
+
+        Assert.Equal("1+2", _engine.Evaluate("{{ $input.first().n }}+{{ $input.all().length }}", scope)!.GetValue<string>());
+        Assert.Equal(1, input.Reads);   // all() and first() of one evaluation share one conversion
+    }
+
+    private sealed class CountingList(IReadOnlyList<JsonObject> items) : IReadOnlyList<JsonObject>
+    {
+        public int Reads { get; private set; }
+        public JsonObject this[int index] => items[index];
+        public int Count => items.Count;
+        public IEnumerator<JsonObject> GetEnumerator() { Reads++; return items.GetEnumerator(); }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    [Fact]
     public void Single_expression_returns_typed_values()
     {
         Assert.Equal(3, _engine.Evaluate("{{ $json.count }}", _scope)!.GetValue<int>());
