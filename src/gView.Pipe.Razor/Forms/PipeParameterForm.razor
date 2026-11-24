@@ -60,9 +60,16 @@ else
             switch (field.Kind)
             {
                 case PipeFieldKind.Boolean:
-                    <MudSwitch T="bool" Label="@field.Label" Color="Color.Primary"
-                               Value="@(value is JsonValue b && b.TryGetValue<bool>(out var flag) && flag)"
-                               ValueChanged="v => SetAsync(field, JsonValue.Create(v))" />
+                    <div class="gview-pipe-switch-field">
+                        <MudSwitch T="bool" Label="@field.Label" Color="Color.Primary"
+                                   Value="@(value is JsonValue b && b.TryGetValue<bool>(out var flag) && flag)"
+                                   ValueChanged="v => SetAsync(field, JsonValue.Create(v))" />
+                        @* a switch has no helper text of its own: the description goes below it, like that of the other fields *@
+                        @if (!string.IsNullOrEmpty(field.Description))
+                        {
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary gview-pipe-switch-description">@field.Description</MudText>
+                        }
+                    </div>
                     break;
 
                 case PipeFieldKind.Enum:

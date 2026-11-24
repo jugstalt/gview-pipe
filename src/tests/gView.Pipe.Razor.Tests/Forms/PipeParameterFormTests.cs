@@ -74,6 +74,16 @@ public class PipeParameterFormTests : BunitContext
     }
 
     [Fact]
+    public void A_switch_shows_its_description()
+    {
+        var form = RenderForm(typeof(SetNodeParameters), new JsonObject());
+
+        var description = form.Find(".gview-pipe-switch-description");
+
+        Assert.Equal("Drop all other fields: the items have only the fields set above", description.TextContent.Trim());
+    }
+
+    [Fact]
     public void Expressions_in_text_fields_stay_strings()
     {
         var parameters = new JsonObject { ["url"] = "https://old" };
