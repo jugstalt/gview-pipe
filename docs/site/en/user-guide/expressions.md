@@ -97,8 +97,31 @@ return { ...$json, vat: $json.total * 0.2 };
 - `console.log` writes to the **Logs** of the node.
 - The variables of expressions (`$node`, `$workflow`, `$now`, …) are available.
 - The code is not scanned for `{{ }}`; write plain JavaScript.
-- A Code node may run up to 30 seconds. It can't use the network or files: use the HTTP Request or Read File nodes for that.
+- A Code node may run up to 5 minutes (the administrator can change it). It can't use the network or files: use the HTTP Request or Read File nodes for that.
 - Attachments of an item are kept when the number of items stays the same.
+
+## Many items
+
+Geodata from a database easily brings 100,000 items and more into one run. Pipe keeps all items of a run in memory, so memory is the real limit. As a rule of thumb, 100,000 features with a few dozen vertices take about 1 GB for each node they pass through, because every node keeps its output until the run ends. On a server with 16 GB, a short workflow handles a few hundred thousand features; millions belong into the data source (see below).
+
+**Plain references are fast.** An expression that only reads a field is answered without JavaScript, about 20 times faster:
+
+| Fast, without JavaScript | Runs as JavaScript |
+|---|---|
+| `{{ $json.properties.oid }}` | `{{ $json.properties.oid * 2 }}` |
+| `{{ $json["with space"] }}`, `{{ $json.list[0] }}` | `{{ $json.address?.city }}` |
+| `{{ $itemIndex }}`, `{{ $vars.SERVER }}` | `{{ $json.name.toUpperCase() }}` |
+| `id-{{ $json.properties.oid }}` (text around references) | `{{ $now }}`, `{{ $node["Name"].json.id }}` |
+
+So to copy fields with the Set node, write plain references. A reference to a field that doesn't exist gives the same result as in JavaScript (empty, or the error for `$json.missing.deeper`).
+
+**JavaScript over many items.** All expressions of a node run share one script engine, and `$json` is converted only when an expression uses it. An expression that reads `$json` still converts the whole item, geometry included; that is what makes it slower with large features. When a node runs more than 10,000 expressions as JavaScript, its log shows a warning with the first such expression.
+
+**The Code node** with *All items* gets all items at once, converted into JavaScript objects; that takes memory and time on top (200,000 features: about a minute). Use *Each item* for logic per item, and *All items* for what needs all of them, such as counting or grouping.
+
+**Work inside the data source** where you can: a node that copies, updates or traces in the database moves no items through Pipe at all. The [gView GIS](../admin-guide/gview-gis.md) nodes have *Copy Feature Class*, *Write Features* with *Update where* and output fields in *Network Trace* for that.
+
+The execution history keeps only the first items of each node (see [Large runs](executions.md#large-runs)), so it costs little even for large runs.
 
 ## Attachments
 

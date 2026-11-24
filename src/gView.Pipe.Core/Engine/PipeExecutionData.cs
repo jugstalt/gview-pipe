@@ -72,22 +72,37 @@ static public class PipeExecutionData
 
     static private List<PipeItem> Limit(List<PipeItem> items, int maxItems, long maxBytes)
     {
-        var kept = new List<PipeItem>(Math.Min(items.Count, maxItems));
-        long bytes = 0;
-        foreach (var item in items)
+        var count = CountWithin(items, maxItems, maxBytes);
+        return count == items.Count ? items : items.GetRange(0, count);
+    }
+
+    /// <summary>Copies of the first items within the limits, as the execution would store them (ADR 0046).</summary>
+    static internal List<PipeItem> LimitedClone(IReadOnlyList<PipeItem> items, int maxItems, long maxBytes)
+    {
+        var count = CountWithin(items, maxItems, maxBytes);
+        var copies = new List<PipeItem>(count);
+        for (var i = 0; i < count; i++)
         {
-            if (kept.Count >= maxItems)
-            {
-                break;
-            }
+            copies.Add(items[i].Clone());
+        }
+        return copies;
+    }
+
+    /// <summary>How many of the first items fit into the limits.</summary>
+    static private int CountWithin(IReadOnlyList<PipeItem> items, int maxItems, long maxBytes)
+    {
+        var count = 0;
+        long bytes = 0;
+        while (count < items.Count && count < maxItems)
+        {
             // the size of the item's JSON; binary data lives in the binary store and is only referenced
-            bytes += JsonSerializer.SerializeToUtf8Bytes(item.Json, PipeJson.Options).Length;
+            bytes += JsonSerializer.SerializeToUtf8Bytes(items[count].Json, PipeJson.Options).Length;
             if (bytes > maxBytes)
             {
                 break;
             }
-            kept.Add(item);
+            count++;
         }
-        return kept.Count == items.Count ? items : kept;
+        return count;
     }
 }

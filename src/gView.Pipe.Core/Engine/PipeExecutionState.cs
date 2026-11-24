@@ -41,7 +41,16 @@ internal sealed class PipeExecutionState
     /// <summary>Outputs of finished nodes: node id → port → items. Read concurrently by expressions.</summary>
     public ConcurrentDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<PipeItem>>> Outputs { get; } = new();
 
-    public PipeExpressionScope CreateScope(PipeItem? item, int itemIndex, IReadOnlyList<PipeItem>? input = null) => new()
+    public PipeExpressionScope CreateScope(PipeItem? item, int itemIndex, IReadOnlyList<PipeItem>? input = null)
+        => CreateScope(item, itemIndex, input is null ? null : InputView(input));
+
+    /// <summary>
+    /// The JSON of the items as a view, not a copy. Scopes that share one view share script engines (ADR 0046),
+    /// so a node context makes it once.
+    /// </summary>
+    static public IReadOnlyList<JsonObject> InputView(IReadOnlyList<PipeItem> input) => new JsonView(input);
+
+    public PipeExpressionScope CreateScope(PipeItem? item, int itemIndex, IReadOnlyList<JsonObject>? input) => new()
     {
         Json = item?.Json,
         ItemIndex = itemIndex,
@@ -50,8 +59,7 @@ internal sealed class PipeExecutionState
         ExecutionId = Execution.Id,
         Environment = Execution.Environment,
         Variables = Variables.Values,
-        // a view, not a copy: the scope is made once per item
-        Input = input is null ? null : new JsonView(input),
+        Input = input,
         NodeItems = MainOutput
     };
 

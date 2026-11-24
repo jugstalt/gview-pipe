@@ -56,6 +56,10 @@ builder.Services
         // item data kept per node and port (ADR 0045); workflows can override both
         options.Executions.MaxSavedItems = builder.Configuration.GetValue("Pipe:Executions:MaxSavedItems", options.Executions.MaxSavedItems);
         options.Executions.MaxSavedMegabytes = builder.Configuration.GetValue("Pipe:Executions:MaxSavedMegabytes", options.Executions.MaxSavedMegabytes);
+        // many items (ADR 0046): time and memory of the Code node, and when a node warns of many JavaScript evaluations
+        options.Scripts.CodeTimeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("Pipe:Scripts:CodeTimeoutSeconds", (int)options.Scripts.CodeTimeout.TotalSeconds));
+        options.Scripts.CodeMemoryLimitBytes = builder.Configuration.GetValue("Pipe:Scripts:CodeMemoryLimitMegabytes", options.Scripts.CodeMemoryLimitBytes / 1024 / 1024) * 1024 * 1024;
+        options.Scripts.ManyEvaluationsWarning = builder.Configuration.GetValue("Pipe:Scripts:ManyEvaluationsWarning", options.Scripts.ManyEvaluationsWarning);
         // audit log (ADR 0022): days kept, whole months
         options.AuditRetentionDays = builder.Configuration.GetValue("Pipe:AuditRetentionDays", options.AuditRetentionDays);
         // failure notifications (ADR 0017): default error workflow, and the address for links to failed runs

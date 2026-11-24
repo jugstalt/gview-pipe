@@ -10,15 +10,20 @@ using Jint.Runtime;
 using Microsoft.Extensions.Options;
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json.Nodes;
 
 namespace gView.Pipe.Core.Expressions;
 
 /// <summary>
-/// JavaScript (Jint) for <c>{{ }}</c> expressions and Code nodes.
-/// Every evaluation gets a fresh, sandboxed engine: no CLR access, time/memory/recursion limits.
+/// JavaScript (Jint) for <c>{{ }}</c> expressions and Code nodes: sandboxed, no CLR access, time/memory/recursion limits.
 /// Data crosses the boundary as JSON only.
+/// <para>
+/// Plain references like <c>{{ $json.a.b }}</c> are read without JavaScript (<see cref="PipeFastPath"/>). Scopes that share
+/// their <see cref="PipeExpressionScope.Input"/> list, as all scopes of one node run do, share engines: an engine is set up
+/// once and gets only the item, its index and the time for each evaluation (ADR 0046). Other scopes get a fresh engine.
+/// </para>
 /// </summary>
 public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScriptRunner
 {
@@ -26,8 +31,13 @@ public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScript
     private const string Close = "}}";
     private const int MaxCachedScripts = 2000;
 
-    // $node and $input are lazy views on the data provided by the host functions __nodeItems and __input
+    // $json, $input and $node are lazy views on the data of the host functions: a node evaluates expressions once per
+    // item, and converting what an expression doesn't read was most of the work (ADR 0046)
     private const string PreludeSource = """
+        Object.defineProperty(globalThis, '$json', {
+            get: function () { return __json(); },
+            set: function (value) { __setJson(value); }
+        });
         var $node = new Proxy({}, {
             get: function (target, name) {
                 if (typeof name !== 'string') return undefined;
@@ -42,16 +52,13 @@ public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScript
                 return __var(name);
             },
             has: function (target, name) { return typeof name === 'string' && __hasVar(name); },
-            ownKeys: function () { return __varNames; },
+            ownKeys: function () { return __varNames(); },
             getOwnPropertyDescriptor: function (target, name) {
                 return typeof name === 'string' && __hasVar(name) ? { value: __var(name), enumerable: true, configurable: true } : undefined;
             }
         });
-        // the input items are converted on the first use only: a node evaluates expressions once per item, and converting
-        // all items every time made that quadratic (9,000 items: 81 million conversions)
-        var __inputItems;
         var $input = {
-            all: function () { if (__inputItems === undefined) __inputItems = __input(); return __inputItems; },
+            all: function () { return __input(); },
             first: function () { var items = $input.all(); return items.length > 0 ? items[0] : undefined; }
         };
         var console = {
@@ -65,35 +72,57 @@ public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScript
 
     private readonly PipeScriptOptions _options;
     private readonly ConcurrentDictionary<string, Prepared<Script>> _scripts = new();
+    private readonly ConcurrentDictionary<string, Template> _templates = new();
+    private readonly ConditionalWeakTable<object, SessionPool> _pools = new();
 
     public PipeJavaScriptEngine(IOptions<PipeCoreOptions> options)
     {
         _options = options.Value.Scripts;
     }
 
+    /// <summary>Off only in tests that compare the fast path with JavaScript.</summary>
+    internal bool FastPaths { get; set; } = true;
+
     public bool ContainsExpression(string text) => text.Contains(Open, StringComparison.Ordinal);
 
     public JsonNode? Evaluate(string template, PipeExpressionScope scope)
     {
-        var segments = Parse(template);
-        if (!segments.Any(s => s.IsExpression))
+        var parsed = GetTemplate(template);
+        if (!parsed.HasExpression)
         {
             return JsonValue.Create(template);
         }
 
-        var engine = CreateEngine(scope, _options.ExpressionTimeout, _options.ExpressionMaxStatements, log: null, CancellationToken.None);
-
-        if (segments.Count == 1)
+        var pool = PoolFor(scope);
+        Session? session = null;
+        try
         {
-            return EvaluateExpression(engine, segments[0].Text);
-        }
+            if (parsed.Segments.Count == 1)
+            {
+                return EvaluateSegment(parsed.Segments[0], scope, pool, ref session);
+            }
 
-        var builder = new StringBuilder();
-        foreach (var segment in segments)
-        {
-            builder.Append(segment.IsExpression ? ToText(EvaluateExpression(engine, segment.Text)) : segment.Text);
+            var builder = new StringBuilder();
+            foreach (var segment in parsed.Segments)
+            {
+                builder.Append(segment.IsExpression ? ToText(EvaluateSegment(segment, scope, pool, ref session)) : segment.Text);
+            }
+            return JsonValue.Create(builder.ToString());
         }
-        return JsonValue.Create(builder.ToString());
+        catch
+        {
+            // an engine that stopped in the middle (timeout, memory) is not used again
+            session?.Dispose();
+            session = null;
+            throw;
+        }
+        finally
+        {
+            if (session is not null)
+            {
+                pool?.Return(session);
+            }
+        }
     }
 
     public JsonNode? Run(
@@ -103,62 +132,105 @@ public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScript
         Action<string>? log = null,
         CancellationToken cancellationToken = default)
     {
-        var engine = CreateEngine(scope, _options.CodeTimeout, maxStatements: 0, log, cancellationToken);
-        foreach (var (name, value) in variables ?? new Dictionary<string, JsonNode?>())
+        var pool = PoolFor(scope);
+        var session = pool?.Rent(SessionKind.Code, cancellationToken) ?? CreateSession(SessionKind.Code, cancellationToken);
+        var names = new List<string>();
+        try
         {
-            engine.SetValue(name, ToJs(engine, value));
+            session.Bind(scope, log);
+            foreach (var (name, value) in variables ?? new Dictionary<string, JsonNode?>())
+            {
+                session.Engine.SetValue(name, ToJs(session.Engine, value));
+                names.Add(name);
+            }
+
+            // the code is a function body, so "return" works; the wrapper adds one line before the user code
+            var script = Prepare($"(function () {{\n{code}\n}})()", "code");
+            var result = Execute(session.Engine, script, "code", lineOffset: -1, cancellationToken);
+
+            // the variables (e.g. all items) must not stay alive in a pooled engine
+            foreach (var name in names)
+            {
+                session.Engine.SetValue(name, JsValue.Undefined);
+            }
+            session.Release();
+            pool?.Return(session);
+            return result;
+        }
+        catch
+        {
+            session.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>How many expressions of the scopes sharing <paramref name="input"/> went to JavaScript, and the first one.</summary>
+    internal (int Count, string? First) JavaScriptEvaluations(object input)
+        => _pools.TryGetValue(input, out var pool) ? (pool.JavaScriptEvaluations, pool.FirstJavaScriptExpression) : (0, null);
+
+    private JsonNode? EvaluateSegment(Segment segment, PipeExpressionScope scope, SessionPool? pool, ref Session? session)
+    {
+        if (FastPaths && segment.Path is { } path && path.TryRead(scope, out var value))
+        {
+            return value;
         }
 
-        // the code is a function body, so "return" works; the wrapper adds one line before the user code
-        var script = Prepare($"(function () {{\n{code}\n}})()", "code");
-        return Execute(engine, script, "code", lineOffset: -1, cancellationToken);
-    }
+        pool?.CountJavaScript(segment.Text);
+        if (session is null)
+        {
+            session = pool?.Rent(SessionKind.Expression, CancellationToken.None) ?? CreateSession(SessionKind.Expression, CancellationToken.None);
+            session.Bind(scope, log: null);
+        }
 
-    private JsonNode? EvaluateExpression(JsEngine engine, string expression)
-    {
         // parentheses make object literals ({ a: 1 }) expressions instead of blocks
-        var script = Prepare($"({expression}\n)", expression);
-        return Execute(engine, script, expression, lineOffset: 0, CancellationToken.None);
+        var script = segment.Script ??= Prepare($"({segment.Text}\n)", segment.Text);
+        var result = Execute(session.Engine, script, segment.Text, lineOffset: 0, CancellationToken.None);
+        session.Release();
+        return result;
     }
 
-    private JsEngine CreateEngine(PipeExpressionScope scope, TimeSpan timeout, int maxStatements, Action<string>? log, CancellationToken cancellationToken)
+    private SessionPool? PoolFor(PipeExpressionScope scope)
+        => scope.Input is { } input ? _pools.GetValue(input, _ => new SessionPool(this)) : null;
+
+    private Session CreateSession(SessionKind kind, CancellationToken cancellationToken)
     {
+        var code = kind == SessionKind.Code;
         var engine = new JsEngine(options =>
         {
             options.Strict();
             options.LimitRecursion(_options.MaxRecursionDepth);
-            options.LimitMemory(_options.MemoryLimitBytes);
-            options.TimeoutInterval(timeout);
-            if (maxStatements > 0)
+            var memory = code ? _options.CodeMemoryLimitBytes : _options.MemoryLimitBytes;
+            if (memory > 0)
             {
-                options.MaxStatements(maxStatements);
+                options.LimitMemory(memory);
+            }
+            options.TimeoutInterval(code ? _options.CodeTimeout : _options.ExpressionTimeout);
+            if (!code && _options.ExpressionMaxStatements > 0)
+            {
+                options.MaxStatements(_options.ExpressionMaxStatements);
             }
             if (cancellationToken.CanBeCanceled)
             {
                 options.CancellationToken(cancellationToken);
             }
         });
+        return new Session(engine, kind, cancellationToken);
+    }
 
-        engine.SetValue("$json", ToJs(engine, scope.Json));
-        engine.SetValue("$itemIndex", scope.ItemIndex);
-        engine.SetValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-        engine.SetValue("$workflow", ToJs(engine, new JsonObject { ["id"] = scope.WorkflowId, ["name"] = scope.WorkflowName }));
-        engine.SetValue("$execution", ToJs(engine, new JsonObject { ["id"] = scope.ExecutionId }));
-        engine.SetValue("$environment", scope.Environment);
-        var variables = scope.Variables ?? new Dictionary<string, string>();
-        engine.SetValue("__var", new Func<string, string>(name =>
-            variables.TryGetValue(name, out var value)
-                ? value
-                : throw new PipeExpressionException($"Variable '{name}' is not defined in environment {scope.Environment}")));
-        engine.SetValue("__hasVar", new Func<string, bool>(variables.ContainsKey));
-        engine.SetValue("__varNames", ToJs(engine, new JsonArray(variables.Keys.Order(StringComparer.Ordinal).Select(k => (JsonNode)JsonValue.Create(k)!).ToArray())));
-        engine.SetValue("__input", new Func<JsValue>(() => ToJs(engine, ToArray(scope.Input ?? []))));
-        engine.SetValue("__nodeItems", new Func<string, JsValue>(name =>
-            scope.NodeItems?.Invoke(name) is { } items ? ToJs(engine, ToArray(items)) : JsValue.Undefined));
-        engine.SetValue("__log", new Action<string>(log ?? (_ => { })));
-        engine.Execute(Prelude);
+    private Template GetTemplate(string template)
+    {
+        if (_templates.TryGetValue(template, out var cached))
+        {
+            return cached;
+        }
 
-        return engine;
+        var parsed = new Template(Parse(template).Select(s => new Segment(s.IsExpression, s.Text, s.IsExpression ? PipeFastPath.TryParse(s.Text) : null)).ToList());
+        if (_templates.Count >= MaxCachedScripts)
+        {
+            _templates.Clear();
+        }
+        _templates[template] = parsed;
+        return parsed;
     }
 
     private Prepared<Script> Prepare(string source, string label)
@@ -273,5 +345,147 @@ public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScript
         }
 
         return segments;
+    }
+
+    private sealed class Template(List<Segment> segments)
+    {
+        public List<Segment> Segments { get; } = segments;
+        public bool HasExpression { get; } = segments.Any(s => s.IsExpression);
+    }
+
+    private sealed class Segment(bool isExpression, string text, PipeFastPath? path)
+    {
+        public bool IsExpression { get; } = isExpression;
+        public string Text { get; } = text;
+        public PipeFastPath? Path { get; } = path;
+        public Prepared<Script>? Script { get; set; }
+    }
+
+    private enum SessionKind { Expression, Code }
+
+    /// <summary>The idle engines of the scopes that share one input list, i.e. of one node run, and what they evaluated.</summary>
+    private sealed class SessionPool(PipeJavaScriptEngine owner)
+    {
+        private readonly ConcurrentBag<Session> _idle = new();
+        private int _javaScriptEvaluations;
+
+        public int JavaScriptEvaluations => _javaScriptEvaluations;
+        public string? FirstJavaScriptExpression { get; private set; }
+
+        public void CountJavaScript(string expression)
+        {
+            if (Interlocked.Increment(ref _javaScriptEvaluations) == 1)
+            {
+                FirstJavaScriptExpression = expression;
+            }
+        }
+
+        public Session Rent(SessionKind kind, CancellationToken cancellationToken)
+        {
+            // engines that don't fit go back; a node run uses one or two kinds, so the bag stays small
+            var misfits = new List<Session>();
+            Session? found = null;
+            while (found is null && _idle.TryTake(out var session))
+            {
+                if (session.Kind == kind && session.CancellationToken == cancellationToken)
+                {
+                    found = session;
+                }
+                else
+                {
+                    misfits.Add(session);
+                }
+            }
+            foreach (var misfit in misfits)
+            {
+                _idle.Add(misfit);
+            }
+            return found ?? owner.CreateSession(kind, cancellationToken);
+        }
+
+        public void Return(Session session) => _idle.Add(session);
+    }
+
+    /// <summary>
+    /// An engine with the prelude. The host functions read the scope bound last, so a new item needs only
+    /// <see cref="Bind"/>; values that are the same for a whole node run are set again only when they change.
+    /// </summary>
+    private sealed class Session : IDisposable
+    {
+        private PipeExpressionScope _scope = new();
+        private Action<string>? _log;
+        private JsValue? _json;
+        private JsValue? _input;
+        private bool _bound;
+
+        public Session(JsEngine engine, SessionKind kind, CancellationToken cancellationToken)
+        {
+            Engine = engine;
+            Kind = kind;
+            CancellationToken = cancellationToken;
+
+            engine.SetValue("__json", new Func<JsValue>(() => _json ??= ToJs(engine, _scope.Json)));
+            engine.SetValue("__setJson", new Action<JsValue>(value => _json = value));
+            engine.SetValue("__var", new Func<string, string>(name =>
+                _scope.Variables is { } variables && variables.TryGetValue(name, out var value)
+                    ? value
+                    : throw new PipeExpressionException($"Variable '{name}' is not defined in environment {_scope.Environment}")));
+            engine.SetValue("__hasVar", new Func<string, bool>(name => _scope.Variables?.ContainsKey(name) == true));
+            engine.SetValue("__varNames", new Func<JsValue>(() =>
+                ToJs(engine, new JsonArray((_scope.Variables?.Keys ?? []).Order(StringComparer.Ordinal).Select(k => (JsonNode)JsonValue.Create(k)!).ToArray()))));
+            // the input stays the same for all items of a node run, so it is converted once per engine, not per item
+            engine.SetValue("__input", new Func<JsValue>(() => _input ??= ToJs(engine, ToArray(_scope.Input ?? []))));
+            engine.SetValue("__nodeItems", new Func<string, JsValue>(name =>
+                _scope.NodeItems?.Invoke(name) is { } items ? ToJs(engine, ToArray(items)) : JsValue.Undefined));
+            engine.SetValue("__log", new Action<string>(message => _log?.Invoke(message)));
+            engine.Execute(Prelude);
+        }
+
+        public JsEngine Engine { get; }
+        public SessionKind Kind { get; }
+        public CancellationToken CancellationToken { get; }
+
+        public void Bind(PipeExpressionScope scope, Action<string>? log)
+        {
+            var previous = _scope;
+            _scope = scope;
+            _log = log;
+            _json = null;
+
+            if (!_bound || !ReferenceEquals(previous.Input, scope.Input))
+            {
+                _input = null;
+            }
+            if (!_bound || previous.WorkflowId != scope.WorkflowId || previous.WorkflowName != scope.WorkflowName)
+            {
+                Engine.SetValue("$workflow", ToJs(Engine, new JsonObject { ["id"] = scope.WorkflowId, ["name"] = scope.WorkflowName }));
+            }
+            if (!_bound || previous.ExecutionId != scope.ExecutionId)
+            {
+                Engine.SetValue("$execution", ToJs(Engine, new JsonObject { ["id"] = scope.ExecutionId }));
+            }
+            if (!_bound || previous.Environment != scope.Environment)
+            {
+                Engine.SetValue("$environment", scope.Environment);
+            }
+            Engine.SetValue("$itemIndex", scope.ItemIndex);
+            Engine.SetValue("$now", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            _bound = true;
+        }
+
+        /// <summary>Lets go of the item after an evaluation; the engine may wait in a pool for a while.</summary>
+        public void Release()
+        {
+            _json = null;
+            _log = null;
+        }
+
+        public void Dispose()
+        {
+            _json = null;
+            _input = null;
+            _scope = new PipeExpressionScope();
+            Engine.Dispose();
+        }
     }
 }

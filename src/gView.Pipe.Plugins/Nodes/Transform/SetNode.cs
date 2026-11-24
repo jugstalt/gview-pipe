@@ -7,7 +7,7 @@ namespace gView.Pipe.Plugins.Nodes.Transform;
 
 public sealed class SetNodeParameters
 {
-    [PipeParameter(Label = "Fields", Description = "Field (e.g. address.city) → value, e.g. Vienna or {{ $json.price * 1.2 }}", Order = 1)]
+    [PipeParameter(Label = "Fields", Description = "Field (e.g. address.city) → value, e.g. Vienna or {{ $json.price * 1.2 }}; a plain reference like {{ $json.properties.oid }} is copied without JavaScript", Order = 1)]
     public Dictionary<string, JsonNode?> Fields { get; set; } = new();
 
     [PipeParameter(Label = "Rename", Description = "Old field → new name, e.g. mail → email; done before the fields are set", Order = 2)]

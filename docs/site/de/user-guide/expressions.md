@@ -97,8 +97,31 @@ return { ...$json, vat: $json.total * 0.2 };
 - `console.log` schreibt in die **Logs** des Nodes.
 - Die Variablen der Ausdrücke (`$node`, `$workflow`, `$now`, …) stehen zur Verfügung.
 - Der Code wird nicht nach `{{ }}` durchsucht; schreibe einfaches JavaScript.
-- Ein Code-Node darf bis zu 30 Sekunden laufen. Er kann weder Netzwerk noch Dateien nutzen: Dafür gibt es die Nodes HTTP Request und Read File.
+- Ein Code-Node darf bis zu 5 Minuten laufen (der Administrator kann das ändern). Er kann weder Netzwerk noch Dateien nutzen: Dafür gibt es die Nodes HTTP Request und Read File.
 - Anhänge eines Items bleiben erhalten, wenn die Zahl der Items gleich bleibt.
+
+## Viele Items
+
+Geodaten aus einer Datenbank bringen leicht 100 000 Items und mehr in einen Lauf. Pipe hält alle Items eines Laufs im Speicher, die eigentliche Grenze ist also der Speicher. Als Faustregel brauchen 100 000 Features mit einigen Dutzend Stützpunkten etwa 1 GB für jeden Node, den sie durchlaufen, weil jeder Node seine Ausgabe bis zum Ende des Laufs behält. Auf einem Server mit 16 GB schafft ein kurzer Workflow einige Hunderttausend Features; Millionen gehören in die Datenquelle (siehe unten).
+
+**Reine Verweise sind schnell.** Ein Ausdruck, der nur ein Feld liest, wird ohne JavaScript beantwortet, etwa 20-mal schneller:
+
+| Schnell, ohne JavaScript | Läuft als JavaScript |
+|---|---|
+| `{{ $json.properties.oid }}` | `{{ $json.properties.oid * 2 }}` |
+| `{{ $json["with space"] }}`, `{{ $json.list[0] }}` | `{{ $json.address?.city }}` |
+| `{{ $itemIndex }}`, `{{ $vars.SERVER }}` | `{{ $json.name.toUpperCase() }}` |
+| `id-{{ $json.properties.oid }}` (Text um Verweise) | `{{ $now }}`, `{{ $node["Name"].json.id }}` |
+
+Wer mit dem Set-Node Felder kopiert, schreibt also reine Verweise. Ein Verweis auf ein Feld, das es nicht gibt, ergibt dasselbe wie in JavaScript (leer, oder den Fehler bei `$json.missing.deeper`).
+
+**JavaScript über viele Items.** Alle Ausdrücke eines Node-Laufs teilen sich eine Script-Engine, und `$json` wird erst umgewandelt, wenn ein Ausdruck es verwendet. Ein Ausdruck, der `$json` liest, wandelt aber das ganze Item um, samt Geometrie; das macht ihn bei großen Features langsamer. Wertet ein Node mehr als 10 000 Ausdrücke als JavaScript aus, zeigt sein Log eine Warnung mit dem ersten solchen Ausdruck.
+
+**Der Code-Node** bekommt mit *All items* alle Items auf einmal, umgewandelt in JavaScript-Objekte; das kostet zusätzlich Speicher und Zeit (200 000 Features: etwa eine Minute). Nimm *Each item* für Logik pro Item und *All items* für das, was alle braucht, etwa Zählen oder Gruppieren.
+
+**Arbeite in der Datenquelle**, wo es geht: Ein Node, der in der Datenbank kopiert, ändert oder verfolgt, schiebt gar keine Items durch Pipe. Die Nodes von [gView GIS](../admin-guide/gview-gis.md) haben dafür *Copy Feature Class*, *Write Features* mit *Update where* und Ausgabefelder in *Network Trace*.
+
+Die Execution-Historie behält nur die ersten Items jedes Nodes (siehe [Große Läufe](executions.md#groe-laufe)), sie kostet also auch bei großen Läufen wenig.
 
 ## Anhänge
 

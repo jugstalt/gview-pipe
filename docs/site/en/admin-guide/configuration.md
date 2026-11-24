@@ -25,6 +25,9 @@ The variable `PIPE_CONFIG_PATH` moves the `_config` folder. The start scripts an
 | `Pipe:Scripts:RepositoriesPath` | `data/script-repos` | Where repositories are cloned for a run. |
 | `Pipe:Scripts:Interpreters` | none | Interpreter per file extension, for example `.py` → `C:\Python313\python.exe`. |
 | `Pipe:Scripts:GitPath` | `git` | The git command line. |
+| `Pipe:Scripts:CodeTimeoutSeconds` | `300` | How long a Code node may run, e.g. *All items* over many features. Expressions stop after one second. |
+| `Pipe:Scripts:CodeMemoryLimitMegabytes` | `0` | Megabytes a Code node may allocate; `0` means no limit. It counts all memory the script allocates, not what it holds: *All items* over 100,000 features easily allocates a gigabyte. Expressions keep their own 64 MB. See [Many items](../user-guide/expressions.md#many-items). |
+| `Pipe:Scripts:ManyEvaluationsWarning` | `10000` | A node run that evaluates more expressions as JavaScript writes a warning to its log; `0` switches it off. |
 | `Pipe:Environment` | `DEFAULT` | The environment this instance runs in. |
 | `Pipe:Environments` | `TEST`, `STAGE`, `PROD` | Environments groups and workflows can choose, besides `DEFAULT`. |
 | `Pipe:Variables` | none | Instance variables per environment. |

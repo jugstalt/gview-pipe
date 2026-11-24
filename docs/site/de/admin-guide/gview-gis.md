@@ -122,13 +122,14 @@ Die Suche beginnt am fernen Ende jedes Anlagenverbinders und hält an den Trafos
 | Parameter | Wert |
 |---|---|
 | *Source id field*, *Branch id field* | die Objekt-ID des Trafos und des Anlagenverbinders; bei Multiple und Open die des günstigsten |
+| *Source ids field*, *Branch ids field* | alle Objekt-IDs als Text, durch Komma getrennt, die günstigste zuerst, zum Beispiel `4711,4712` und `2,3` bei Multiple; bei Edge eine ID |
 | *Kind field* | `Edge`, `Multiple` oder `Open` |
 | *Source class field*, *Branch class field* | eine Klasse von 0 bis *Classes*−1, aus der Objekt-ID abgeleitet (ID modulo *Classes*), in jedem Lauf gleich: für einen Renderer mit fester Anzahl Farben. Benachbarte Abzweige können dieselbe Klasse bekommen |
 | *Multiple class* | die Klasse beider Klassenfelder für kind Multiple, zum Beispiel `997`, um Ringe und Doppelversorgung auf der Karte zu zeigen; leer: die Klasse des günstigsten Abzweigs |
 | *Open class* | die Klasse beider Klassenfelder für kind Open, Standard `998` |
 | *Only the output fields* | die Items behalten nur `id` und diese Felder: Hänge **Write Features** (Modus Update, ohne Key field) direkt an |
 
-Das ist viel schneller als ein Code- oder Set-Node über Hunderttausende Leitungen; ein Code-Node im Modus *Once for all items* bricht sogar am Speicherlimit seiner Script-Engine ab. Leitungen, die kein Abzweig erreicht, bekommen kein Item: Für einen Wert setze vorher ein **Write Features** im Modus **Update where**, zum Beispiel `SOURCE_CLASS` → `999` für alle Leitungen.
+Das ist viel schneller als ein Code- oder Set-Node über Hunderttausende Leitungen, und ein Code-Node im Modus *Once for all items* braucht dort viel Speicher und Zeit (siehe [Viele Items](../user-guide/expressions.md#viele-items)). Leitungen, die kein Abzweig erreicht, bekommen kein Item: Für einen Wert setze vorher ein **Write Features** im Modus **Update where**, zum Beispiel `SOURCE_CLASS` → `999` für alle Leitungen.
 
 Die Operation **Feeders of the input items** macht dasselbe, die Quellen sind aber die Eingangs-Items, zum Beispiel die Trafos eines Gebiets aus Read Features. *Node* sagt, welcher Netzknoten ein Item ist, als Layer#OID mit einem Ausdruck: `Transformer#{{ $json.id }}` für Items aus dem Trafo-Layer (die Item-ID ist die Objekt-ID) oder `{{ $json.properties.node }}`, wenn eine Property die Referenz enthält. Für einen Test mit einem Trafo brauchst du keine Items: nimm **Feeders** mit *Sources* `Transformer#4711`.
 

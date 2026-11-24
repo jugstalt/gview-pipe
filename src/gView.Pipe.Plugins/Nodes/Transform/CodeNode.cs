@@ -63,24 +63,37 @@ public sealed class CodeNode : IPipeNode<CodeNodeParameters>
 
     private List<PipeItem> RunAllItems(IPipeNodeContext context, string code, IReadOnlyList<PipeItem> items, Action<string> log, CancellationToken cancellationToken)
     {
-        var variables = new Dictionary<string, JsonNode?>
+        // the items are lent to the array only while the script gets them (as JSON text) instead of being copied first;
+        // the node received its own copies, and Clear detaches them again
+        var array = new JsonArray();
+        JsonNode? result;
+        try
         {
-            ["items"] = new JsonArray(items.Select(i => (JsonNode)i.Json.DeepClone()).ToArray())
-        };
+            foreach (var item in items)
+            {
+                array.Add(item.Json);
+            }
+            result = _scripts.Run(code, context.CreateExpressionScope(), new Dictionary<string, JsonNode?> { ["items"] = array }, log, cancellationToken);
+        }
+        finally
+        {
+            array.Clear();
+        }
 
-        var result = _scripts.Run(code, context.CreateExpressionScope(), variables, log, cancellationToken);
         var objects = result switch
         {
             null => [],
-            JsonArray array => array.Select((node, index) => node as JsonObject
+            JsonArray returned => returned.Select((node, index) => node as JsonObject
                 ?? throw new PipeException($"Code returned an array whose element {index} is not an object")).ToList(),
             JsonObject single => [single],
             _ => throw new PipeException("Code must return an array of objects")
         };
+        // the result was parsed for this node alone: detach the objects instead of copying them
+        (result as JsonArray)?.Clear();
 
         // with an unchanged item count, binary attachments stay with their item
         var keepBinary = objects.Count == items.Count;
-        return objects.Select((json, index) => new PipeItem((JsonObject)json.DeepClone())
+        return objects.Select((json, index) => new PipeItem(json)
         {
             Binary = keepBinary ? items[index].Binary : new()
         }).ToList();
@@ -98,7 +111,8 @@ public sealed class CodeNode : IPipeNode<CodeNodeParameters>
                 case null:
                     break;
                 case JsonObject json:
-                    output.Add(new PipeItem((JsonObject)json.DeepClone()) { Binary = items[i].Binary });
+                    // parsed for this item alone, so no copy is needed
+                    output.Add(new PipeItem(json) { Binary = items[i].Binary });
                     break;
                 default:
                     throw new PipeException($"Code must return an object or null (item {i})");

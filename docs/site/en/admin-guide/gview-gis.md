@@ -122,13 +122,14 @@ The search starts at the far end of each connector and stops at the transformers
 | Parameter | Value |
 |---|---|
 | *Source id field*, *Branch id field* | the object id of the transformer and of the connector; for Multiple and Open the cheapest |
+| *Source ids field*, *Branch ids field* | all object ids as text, comma separated and cheapest first, e.g. `4711,4712` and `2,3` for Multiple; one id for Edge |
 | *Kind field* | `Edge`, `Multiple` or `Open` |
 | *Source class field*, *Branch class field* | a class from 0 to *Classes*−1 derived from the object id (id modulo *Classes*), the same in every run: for a renderer with a fixed number of colours. Neighbouring branches may get the same class |
 | *Multiple class* | the class of both class fields for kind Multiple, e.g. `997`, to show rings and double supply on the map; empty: the class of the cheapest branch |
 | *Open class* | the class of both class fields for kind Open, default `998` |
 | *Only the output fields* | the items keep only `id` and these fields: connect **Write Features** (mode Update, no key field) directly |
 
-This is much faster than a Code or Set node over hundreds of thousands of lines; a Code node in *Once for all items* even stops at the memory limit of its script engine. Lines that no branch reaches get no item: to give them a value, put a **Write Features** in mode **Update where** first, e.g. `SOURCE_CLASS` → `999` for all lines.
+This is much faster than a Code or Set node over hundreds of thousands of lines, and a Code node in *Once for all items* needs a lot of memory and time there (see [Many items](../user-guide/expressions.md#many-items)). Lines that no branch reaches get no item: to give them a value, put a **Write Features** in mode **Update where** first, e.g. `SOURCE_CLASS` → `999` for all lines.
 
 Operation **Feeders of the input items** does the same, but the sources are the input items, e.g. the transformers of one area read with Read Features. *Node* says which network node an item is, as Layer#OID with an expression: `Transformer#{{ $json.id }}` for items read from the transformer layer (the item id is the object id), or `{{ $json.properties.node }}` when a property holds the reference. For a test with one transformer you need no items: use **Feeders** with *Sources* `Transformer#4711`.
 

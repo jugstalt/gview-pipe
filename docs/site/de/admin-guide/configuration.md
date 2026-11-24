@@ -25,6 +25,9 @@ Die Variable `PIPE_CONFIG_PATH` verlegt den Ordner `_config`. Die Startskripte u
 | `Pipe:Scripts:RepositoriesPath` | `data/script-repos` | Wohin Repositories für einen Lauf geklont werden. |
 | `Pipe:Scripts:Interpreters` | keine | Interpreter je Dateiendung, zum Beispiel `.py` → `C:\Python313\python.exe`. |
 | `Pipe:Scripts:GitPath` | `git` | Die git-Kommandozeile. |
+| `Pipe:Scripts:CodeTimeoutSeconds` | `300` | Wie lange ein Code-Node laufen darf, z. B. *All items* über viele Features. Ausdrücke werden nach einer Sekunde abgebrochen. |
+| `Pipe:Scripts:CodeMemoryLimitMegabytes` | `0` | Megabytes, die ein Code-Node anlegen darf; `0` heißt ohne Grenze. Gezählt wird aller Speicher, den das Skript anlegt, nicht was es hält: *All items* über 100 000 Features legt leicht ein Gigabyte an. Ausdrücke behalten ihre eigenen 64 MB. Siehe [Viele Items](../user-guide/expressions.md#viele-items). |
+| `Pipe:Scripts:ManyEvaluationsWarning` | `10000` | Ein Node-Lauf, der mehr Ausdrücke als JavaScript auswertet, schreibt eine Warnung in sein Log; `0` schaltet sie ab. |
 | `Pipe:Environment` | `DEFAULT` | Das Environment, in dem diese Instanz läuft. |
 | `Pipe:Environments` | `TEST`, `STAGE`, `PROD` | Environments, die Gruppen und Workflows neben `DEFAULT` wählen können. |
 | `Pipe:Variables` | keine | Instanz-Variablen je Environment. |

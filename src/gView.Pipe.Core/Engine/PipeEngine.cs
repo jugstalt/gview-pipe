@@ -5,6 +5,7 @@ using gView.Pipe.Abstraction.Expressions;
 using gView.Pipe.Abstraction.Nodes;
 using gView.Pipe.Abstraction.Variables;
 using gView.Pipe.Abstraction.Workflows;
+using gView.Pipe.Core.Expressions;
 using gView.Pipe.Core.Options;
 using gView.Pipe.Core.Variables;
 using Microsoft.Extensions.DependencyInjection;
@@ -222,6 +223,7 @@ internal sealed class PipeEngine : IPipeEngine
         var graph = state.Graph;
         var reachable = ResolveActiveNodes(graph, startNodeIds, request);
         var replayedNodeIds = ResolveReplayedNodes(graph, startNodeIds, request);
+        var limits = PipeExecutionData.Limits(state.Workflow.Settings, _options.Executions);
         var pending = new HashSet<string>(reachable);
         var running = new Dictionary<Task<NodeOutcome>, string>();
 
@@ -250,7 +252,7 @@ internal sealed class PipeEngine : IPipeEngine
                         var isStart = startNodeIds.Contains(nodeId);
                         var inputs = isStart ? StartInputs(request) : CollectInputs(state, nodeId, reachable);
                         var run = new PipeNodeRun { NodeId = node.Id, NodeName = node.Name };
-                        RecordInputs(run, inputs);
+                        RecordInputs(run, inputs, limits);
                         state.Execution.NodeRuns[nodeId] = run;
 
                         if (node.Disabled)
@@ -444,8 +446,15 @@ internal sealed class PipeEngine : IPipeEngine
             }
 
             var context = new PipeNodeContext(state, node, parameters, inputs, services, logger);
-            var result = await instance.ExecuteAsync(context, cancellationToken);
-            return result.Outputs;
+            try
+            {
+                var result = await instance.ExecuteAsync(context, cancellationToken);
+                return result.Outputs;
+            }
+            finally
+            {
+                WarnOfManyEvaluations(state, context, logger);
+            }
         }
         finally
         {
@@ -492,6 +501,24 @@ internal sealed class PipeEngine : IPipeEngine
             : new NodeOutcome(outputs, false, error.Message);
     }
 
+    /// <summary>Points at the expressions that made a node slow over many items (ADR 0046).</summary>
+    private void WarnOfManyEvaluations(PipeExecutionState state, PipeNodeContext context, ILogger logger)
+    {
+        var threshold = _options.Scripts.ManyEvaluationsWarning;
+        if (threshold <= 0 || state.Evaluator is not PipeJavaScriptEngine javaScript)
+        {
+            return;
+        }
+
+        var (count, first) = javaScript.JavaScriptEvaluations(context.ExpressionInput);
+        if (count > threshold)
+        {
+            logger.LogWarning(
+                "{Count:N0} expressions ran as JavaScript, e.g. {{{{ {Expression} }}}}. Plain references such as {{{{ $json.properties.name }}}} are read without JavaScript and are much faster with many items",
+                count, first);
+        }
+    }
+
     static private List<PipeItem> ToErrorItems(IReadOnlyList<PipeItem> items, Exception error)
     {
         var errorItems = items.Count > 0 ? items.Select(i => i.Clone()).ToList() : [new PipeItem()];
@@ -526,10 +553,13 @@ internal sealed class PipeEngine : IPipeEngine
         await observer.OnNodeFinishedAsync(state.Execution, run);
     }
 
-    /// <summary>A snapshot: nodes may change the items they received.</summary>
-    static private void RecordInputs(PipeNodeRun run, PortItems inputs)
+    /// <summary>
+    /// A snapshot, because nodes may change the items they received; only of the items the execution would store
+    /// (ADR 0045), so a large run doesn't keep a copy of every node's inputs (ADR 0046).
+    /// </summary>
+    static private void RecordInputs(PipeNodeRun run, PortItems inputs, (int MaxItems, long MaxBytes) limits)
     {
-        run.Inputs = inputs.ToDictionary(p => p.Key, p => p.Value.Select(i => i.Clone()).ToList());
+        run.Inputs = inputs.ToDictionary(p => p.Key, p => PipeExecutionData.LimitedClone(p.Value, limits.MaxItems, limits.MaxBytes));
         run.InputCounts = inputs.ToDictionary(p => p.Key, p => p.Value.Count);
     }
 

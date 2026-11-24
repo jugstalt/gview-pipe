@@ -18,3 +18,4 @@ The execution history keeps the inputs and outputs of every node run ([ADR 0015]
 
 - After a large run the history shows the first items of each port and the counts, not everything. Whoever needs all items writes them somewhere (a file, a data source) in the workflow.
 - Replays from the middle of large runs need higher limits for that workflow.
+- The inputs of a node run are cut to these limits already while the run goes ([ADR 0046](0046-many-items.md)), so the editor shows the first input items of a large run, too.

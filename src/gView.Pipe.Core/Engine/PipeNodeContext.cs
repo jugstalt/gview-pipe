@@ -36,6 +36,7 @@ internal sealed class PipeNodeContext : IPipeNodeContext
     {
         _state = state;
         _inputs = inputs;
+        ExpressionInput = PipeExecutionState.InputView(GetInput());
         NodeId = node.Id;
         NodeName = node.Name;
         RawParameters = parameters;
@@ -67,7 +68,13 @@ internal sealed class PipeNodeContext : IPipeNodeContext
         => _state.Evaluator.Evaluate(template, CreateExpressionScope(item, itemIndex));
 
     public PipeExpressionScope CreateExpressionScope(PipeItem? item = null, int itemIndex = 0)
-        => _state.CreateScope(item, itemIndex, GetInput());
+        => _state.CreateScope(item, itemIndex, ExpressionInput);
+
+    /// <summary>
+    /// <c>$input</c> of all scopes of this node run: one list, so their evaluations share script engines and are
+    /// counted together (ADR 0046).
+    /// </summary>
+    public IReadOnlyList<JsonObject> ExpressionInput { get; }
 
     public async Task<PipeCredential> GetCredentialAsync(string credentialId, CancellationToken cancellationToken = default)
     {
