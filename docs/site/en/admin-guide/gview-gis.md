@@ -71,7 +71,7 @@ The feature class of Read Features, Write Features and Copy Feature Class is a *
 - *Write fields* limits the fields written (comma-separated, e.g. `status`); other properties of the item stay out. *Write geometry* is **If present**, **Never** (only attributes) or **Always** (an item without geometry can't be written). *Key field* names the field that identifies a feature, with its value in the item's properties; empty, `id` or the id field of the feature class (e.g. `FDB_OID`) uses the object id in the item's `id`, which Read Features sets, so features read and changed in the workflow are updated by their object id. An update changes nothing it doesn't get: with `status` and no geometry only that field changes.
 - *Field mapping* renames properties on the way: field of the feature class → property of the item. *Unknown properties* ignores properties the feature class has no field for (the log names them once per run) or makes them an error.
 - *On error*: **Stop** fails the node at the first item that can't be written; batches written before stay written, because gView has no transaction across calls. **Skip item** gives the node an **Error** output with the items that failed and `error.message`, and writes the others; a batch that fails is written again item by item.
-- Mode **Update where** needs no items: it sets fixed *Values* (field → value, e.g. `STAT_COLOR` → `999`) on every feature of the *Where* clause (e.g. `STAT_COLOR IS NULL`; empty: all features). It runs inside gView in batches and outputs one item with `updated`, the number of features. Use it for a default before a workflow writes the computed values, e.g. lines that no feeder reaches (see [Network trace](#network-trace)).
+- Mode **Update where** needs no items: it sets fixed *Values* (field → value, e.g. `SOURCE_CLASS` → `999`) on every feature of the *Where* clause (e.g. `SOURCE_CLASS IS NULL`; empty: all features). It runs inside gView in batches and outputs one item with `updated`, the number of features. Use it for a default before a workflow writes the computed values, e.g. lines that no feeder reaches (see [Network trace](#network-trace)).
 
 ## Spatial operations
 
@@ -93,35 +93,48 @@ The feature class of Read Features, Write Features and Copy Feature Class is a *
 
 Create a credential of the type **gView Network** with the folder of the built network on the Pipe machine, the one holding `network.json`, e.g. `D:\gview\maps\grid.network`.
 
-Operation **Feeders** labels every line with the source and the branch it hangs on, e.g. for colouring the low voltage network by transformer and connector:
+Operation **Feeders** labels every line with the source and the branch it hangs on, e.g. to colour a low voltage network by transformer and connector. The examples use a network whose types are named `[tier,kind,*]`:
 
 | Parameter | Example |
 |---|---|
-| *Sources* | `[Mittelspannung,Trafo,*]`: the transformers; empty takes the sources of the tier |
-| *Branches* | `[Niederspannung,Anlagenverbinder,*]`: the edges at a transformer that start a branch |
-| *Tier* | `Niederspannung` |
-| *Output types* | `[Niederspannung,Leitung,*]`: the edges that become items; empty: all but the branches |
+| *Sources* | `[MediumVoltage,Transformer,*]`: the transformers; empty takes the sources of the tier |
+| *Branches* | `[LowVoltage,Connector,*]`: the edges at a transformer that start a branch |
+| *Tier* | `LowVoltage` |
+| *Output types* | `[LowVoltage,Line,*]`: the edges that become items; empty: all but the branches |
 
 The search starts at the far end of each connector and stops at the transformers, so the connectors of one transformer stay apart. Each item is one line:
 
 ```json
 { "type": "Feature", "id": 88, "geometry": null,
-  "properties": { "layer": "Netz/Leitung", "oid": 88, "type": "Niederspannung.Leitung.Kabel", "kind": "Edge",
-                  "source": "Netz/Trafo#4711", "sourceOid": 4711, "branch": "Netz/Anlagenverbinder#123", "branchOid": 123,
+  "properties": { "layer": "Grid/Line", "oid": 88, "type": "LowVoltage.Line.Cable", "kind": "Edge",
+                  "source": "Grid/Transformer#4711", "sourceOid": 4711, "branch": "Grid/Connector#123", "branchOid": 123,
                   "cost": 41.5, "length": 63.2, "parts": 2 }, "srs": 31256 }
 ```
 
-- To colour the map, switch on *Colour fields*: the items get the colour class of the transformer and of the branch, object id modulo *Colours* (e.g. 100 gives 0 to 99), under the names of *Source colour field* and *Branch colour field*, e.g. `STAT_COLOR` and `ABZW_COLOR`. With *Only the colour fields* an item holds only `id` and these two fields: connect **Write Features** (mode Update, no key field) directly. That is much faster than a Code or Set node over hundreds of thousands of lines; a Code node in *Once for all items* even stops at the memory limit of its script engine. Neighbouring branches may get the same colour class. Lines that no feeder reaches get no item; to give them a colour, put a **Write Features** in mode **Update where** first, e.g. `STAT_COLOR` → `999` and `ABZW_COLOR` → `999` for all lines.
-- `id` is the object id of the line, as with Read Features. To write other labels back, a **Set** node with *Keep only set fields* sets `id` = `{{ $json.id }}`, `properties.TRAFO` = `{{ $json.properties.sourceOid }}` and `properties.ABZWEIGID` = `{{ $json.properties.branchOid }}`, and **Write Features** (mode Update, no key field) updates the line feature class. Without *Keep only set fields*, properties such as `length` or `type` would overwrite fields of the same name; the missing geometry is never written.
-- `kind` is `Multiple` when a line is reached from more than one connector, e.g. a ring that should be open. `source` and `branch` then list all of them, cheapest first; `sourceOid`, `branchOid` and `cost` are those of the cheapest. Find them with a Filter node.
-- *Open lines* adds the lines that hang on a reached node but that no branch went along, typically switched off at the separation point of a ring: `kind` is `Open`, `source` and `branch` name the ends that were reached, and with *Colour fields* both fields get the *Open colour* (default 998). Lines that aren't connected in the network at all, e.g. by a data error, still get no item.
+- `id` is the object id of the line, as with Read Features, so **Write Features** (mode Update, no key field) updates the line feature class by it.
+- `kind` is **Edge** for a line on exactly one branch, **Multiple** for a line reached from more than one branch (a closed ring, double supply or a data error) and **Open** for an open line (see below). For Multiple, `source` and `branch` list all of them, cheapest first; `sourceOid`, `branchOid` and `cost` are those of the cheapest.
 - `cost` is the length (or the *Weight*) from the transformer to the near end of the line; `length` is the length of the line.
 - A line split at nodes in the network is one item (`parts` counts the pieces); *Group parts* off gives one item per piece with `part`.
-Operation **Feeders of the input items** does the same, but the sources are the input items, e.g. the transformers of one area read with Read Features. *Node* says which network node an item is, as Layer#OID with an expression: `Trafo#{{ $json.id }}` for items read from the transformer layer (the item id is the object id), or `{{ $json.properties.node }}` when a property holds the reference. For a test with one transformer you need no items: use **Feeders** with *Sources* `Trafo#4711`.
+- *Open lines* adds the lines that hang on a reached node but that no branch went along, typically switched off at the separation point of a ring: kind Open, with the ends that were reached in `source` and `branch`. Lines that aren't connected in the network at all, e.g. by a data error, get no item: no branch reaches them.
 
-Operation **Trace from the input items** runs one trace per input item from its *Node*, e.g. `Kasten#{{ $json.id }}`, and adds `start` to each item. With a tier it stops at the sources of the tier. Items whose node is not in the network are skipped with a warning in the log.
+**Output fields** write what the feature class needs straight into the item, without a Code or Set node. A field whose name is empty isn't written.
 
-*Block*, *Unblock*, *Disable*, *Filter*, *Weight* and *Max cost* change the search as in gView: e.g. *Disable* `Leitung#4576` switches a line off for this run. The node fails if the result has more than *Max items* (default 100,000) items, instead of cutting it: split the run with *Feeders of the input items* or raise the limit.
+| Parameter | Value |
+|---|---|
+| *Source id field*, *Branch id field* | the object id of the transformer and of the connector; for Multiple and Open the cheapest |
+| *Kind field* | `Edge`, `Multiple` or `Open` |
+| *Source class field*, *Branch class field* | a class from 0 to *Classes*−1 derived from the object id (id modulo *Classes*), the same in every run: for a renderer with a fixed number of colours. Neighbouring branches may get the same class |
+| *Multiple class* | the class of both class fields for kind Multiple, e.g. `997`, to show rings and double supply on the map; empty: the class of the cheapest branch |
+| *Open class* | the class of both class fields for kind Open, default `998` |
+| *Only the output fields* | the items keep only `id` and these fields: connect **Write Features** (mode Update, no key field) directly |
+
+This is much faster than a Code or Set node over hundreds of thousands of lines; a Code node in *Once for all items* even stops at the memory limit of its script engine. Lines that no branch reaches get no item: to give them a value, put a **Write Features** in mode **Update where** first, e.g. `SOURCE_CLASS` → `999` for all lines.
+
+Operation **Feeders of the input items** does the same, but the sources are the input items, e.g. the transformers of one area read with Read Features. *Node* says which network node an item is, as Layer#OID with an expression: `Transformer#{{ $json.id }}` for items read from the transformer layer (the item id is the object id), or `{{ $json.properties.node }}` when a property holds the reference. For a test with one transformer you need no items: use **Feeders** with *Sources* `Transformer#4711`.
+
+Operation **Trace from the input items** runs one trace per input item from its *Node*, e.g. `CableBox#{{ $json.id }}`, and adds `start` to each item. With a tier it stops at the sources of the tier. Items whose node is not in the network are skipped with a warning in the log.
+
+*Block*, *Unblock*, *Disable*, *Filter*, *Weight* and *Max cost* change the search as in gView: e.g. *Disable* `Line#4576` switches a line off for this run. The node fails if the result has more than *Max items* (default 100,000) items, instead of cutting it: split the run with *Feeders of the input items* or raise the limit.
 
 ## Features as items
 
