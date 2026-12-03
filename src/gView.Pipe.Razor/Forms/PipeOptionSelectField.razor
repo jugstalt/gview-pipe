@@ -1,6 +1,27 @@
-@* A string parameter chosen from the node's options. A stored value that is no longer offered stays visible. *@
+@*
+    A string parameter chosen from the node's options. A stored value that is no longer offered stays visible.
+    With AllowCustomValue the options are suggestions while typing, and any text is kept, e.g. a new name or an expression.
+*@
 
 <MudStack Row="true" Spacing="1" AlignItems="AlignItems.Start">
+    @if (Field.AllowCustomValue)
+    {
+        <MudAutocomplete T="string" Label="@(Field.Required ? Field.Label + " *" : Field.Label)" Dense="true" Variant="Variant.Outlined" Clearable="true"
+                         HelperText="@CustomHelperText()" Placeholder="@Field.Placeholder" Value="@Value" ToStringFunc="Label"
+                         SearchFunc="SearchAsync" CoerceValue="true" CoerceText="false" ResetValueOnEmptyText="true" MaxItems="null"
+                         Immediate="false" DebounceInterval="200" Class="flex-grow-1"
+                         ValueChanged="v => ValueChanged.InvokeAsync(string.IsNullOrEmpty(v) ? null : v)">
+            <ItemTemplate Context="option">
+                <div>@Label(option)</div>
+                @if (_options.FirstOrDefault(o => o.Value == option)?.Description is { Length: > 0 } description)
+                {
+                    <div class="gview-pipe-option-description">@description</div>
+                }
+            </ItemTemplate>
+        </MudAutocomplete>
+    }
+    else
+    {
     <MudSelect T="string" Label="@(Field.Required ? Field.Label + " *" : Field.Label)" Dense="true" Variant="Variant.Outlined" Clearable="true"
                HelperText="@Field.Description" Value="@Value" ToStringFunc="Label" ValueChanged="v => ValueChanged.InvokeAsync(string.IsNullOrEmpty(v) ? null : v)">
         @foreach (var option in _options)
@@ -18,6 +39,7 @@
             <MudSelectItem Value="@Value">@Value (not available)</MudSelectItem>
         }
     </MudSelect>
+    }
     @if (Field.Refreshable)
     {
         <MudIconButton Icon="@Icons.Material.Filled.Refresh" aria-label="Refresh" Class="mt-2" OnClick="() => LoadAsync(refresh: true)" />
@@ -52,6 +74,20 @@
             await ValueChanged.InvokeAsync(_options[0].Value);
         }
     }
+
+    // the options containing the typed text; empty text shows all
+    private Task<IEnumerable<string>> SearchAsync(string? text, CancellationToken cancellationToken)
+        => Task.FromResult(_options
+            .Where(o => string.IsNullOrWhiteSpace(text)
+                        || o.Value.Contains(text, StringComparison.OrdinalIgnoreCase)
+                        || (o.Label?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
+            .Select(o => o.Value));
+
+    // a value that isn't among the options is new (or an expression), not an error
+    private string? CustomHelperText()
+        => !string.IsNullOrEmpty(Value) && _loaded && _options.All(o => o.Value != Value) && !Value.Contains("{{")
+            ? $"New: not in the list{(string.IsNullOrEmpty(Field.Description) ? "" : " · " + Field.Description)}"
+            : Field.Description;
 
     private string Label(string? value)
         => _options.FirstOrDefault(o => o.Value == value) is { } option ? option.Label ?? option.Value : value ?? "";

@@ -253,6 +253,7 @@ public sealed class PipePluginCatalog
             HasDynamicPorts = typeof(IPipeDynamicPorts).IsAssignableFrom(type),
             HasHints = typeof(IPipeNodeHints).IsAssignableFrom(type),
             HasParameterOptions = typeof(IPipeParameterOptions).IsAssignableFrom(type),
+            HasTitle = typeof(IPipeNodeTitle).IsAssignableFrom(type),
             Obsolete = attribute.Obsolete,
             Examples = examples,
             Inputs = isTrigger ? [] : attribute.Inputs.Select(p => new PipePort(p)).ToList(),

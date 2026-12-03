@@ -531,11 +531,16 @@
     min-width: 0;
 }
 
+/* long names wrap to at most three lines; the full name is in the tooltip */
 .gview-pipe-node-title {
     font-weight: 600;
-    white-space: nowrap;
+    line-height: 16px;
     overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
 }
 
 .gview-pipe-node-type {

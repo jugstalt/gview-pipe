@@ -216,6 +216,7 @@
                     <PipeNodePanel @key="_selected" Model="_selected" Workflow="_workflow"
                                    ReadOnly="ReadOnly" CanRun="CanRun"
                                    IsNameTaken="IsNameTaken"
+                                   RenameNode="RenameNode"
                                    Running="_running"
                                    PinnedOutputs="@_workflow.PinData?.GetValueOrDefault(_selected.Node.Id)"
                                    OnPinChanged="SetPinData"
@@ -1028,6 +1029,8 @@
         {
             Id = Guid.NewGuid().ToString("N"),
             Name = UniqueName(descriptor.Name),
+            // named after its parameters until the user renames it (IPipeNodeTitle)
+            AutoName = descriptor.HasTitle,
             Type = descriptor.Id,
             TypeVersion = descriptor.Version,
             Parameters = descriptor.ParametersType is null
@@ -1037,6 +1040,7 @@
         };
 
         var model = AddNodeModel(node, keepConnectedPorts: false);
+        ApplyAutoName(model);
         _diagram.SelectModel(model, unselectOthers: true);
         MarkDirty();
     }
@@ -1072,6 +1076,46 @@
     private bool IsNameTaken(PipeNodeModel model, string name)
         => _diagram.Nodes.OfType<PipeNodeModel>().Any(m => m != model && m.Node.Name == name);
 
+    /// <summary>
+    /// Renames a node and the <c>$node["…"]</c> references to it in all nodes, so expressions keep working.
+    /// </summary>
+    private void RenameNode(PipeNodeModel model, string name)
+    {
+        var old = model.Node.Name;
+        if (old == name)
+        {
+            return;
+        }
+
+        foreach (var other in _diagram.Nodes.OfType<PipeNodeModel>())
+        {
+            if (PipeNodeReferences.Rename(other.Node.Parameters, old, name) && other != model)
+            {
+                other.Refresh();
+            }
+        }
+        model.Node.Name = name;
+        model.Title = name;
+        model.UpdateSize();
+    }
+
+    /// <summary>A node the user hasn't named takes the title its parameters give (IPipeNodeTitle), unique in the workflow.</summary>
+    private void ApplyAutoName(PipeNodeModel model)
+    {
+        if (!model.Node.AutoName || model.Descriptor is not { HasTitle: true } descriptor)
+        {
+            return;
+        }
+
+        var title = Registry.GetTitle(descriptor, model.Node.Parameters) ?? descriptor.Name;
+        var name = title;
+        for (var i = 2; IsNameTaken(model, name); i++)
+        {
+            name = $"{title} {i}";
+        }
+        RenameNode(model, name);
+    }
+
     private void SelectionChanged()
     {
         var selected = _diagram.GetSelectedModels().OfType<PipeNodeModel>().ToList();
@@ -1102,6 +1146,7 @@
             {
                 SyncPorts(_selected, keepConnectedPorts: false);
             }
+            ApplyAutoName(_selected);
             _selected.Title = _selected.Node.Name;
             _selected.Refresh();
         }

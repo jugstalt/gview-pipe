@@ -75,7 +75,7 @@ On the members of an enum used as a parameter: `[PipeEnumValue("What this choice
 |---|---|
 | `[PipeCredential(typeIds…)]` on a `string?` | The field is a drop-down with the stored credentials of those types. It holds the credential's id. |
 | `[PipeWorkflowReference]` on a `string?` | A workflow picker. It holds the workflow's id. |
-| `[PipeOptions]` | Values computed by the server (`IPipeParameterOptions`), each with an optional label and description. A required field with exactly one value is filled in. |
+| `[PipeOptions]` | Values computed by the server (`IPipeParameterOptions`), each with an optional label and description. A required field with exactly one value is filled in. `AllowCustomValue = true`: the values are suggestions, any text can be entered. |
 | `[Secret]` (credential classes) | The field is masked and never shown again. |
 
 ## Names in JSON

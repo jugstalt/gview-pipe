@@ -76,6 +76,9 @@ public sealed class PipeParameterField
     /// <summary>Options (<see cref="PipeOptionsAttribute"/>): offer a refresh button.</summary>
     public bool Refreshable { get; init; }
 
+    /// <summary>The options are suggestions; any text can be entered (<see cref="PipeOptionsAttribute.AllowCustomValue"/>).</summary>
+    public bool AllowCustomValue { get; init; }
+
     /// <summary>Kind of the values of a dictionary or list (Text or Json).</summary>
     public PipeFieldKind ItemKind { get; init; } = PipeFieldKind.Text;
 }
@@ -164,6 +167,7 @@ static public class PipeParameterFields
                           && kind is not (PipeFieldKind.Boolean or PipeFieldKind.Enum or PipeFieldKind.Credential or PipeFieldKind.Workflow
                                          or PipeFieldKind.Option or PipeFieldKind.SelectionList or PipeFieldKind.FormFields),
             Refreshable = options?.Refreshable ?? false,
+            AllowCustomValue = options?.AllowCustomValue ?? false,
             Required = property.GetCustomAttribute<RequiredAttribute>() is not null,
             Secret = property.GetCustomAttribute<SecretAttribute>() is not null,
             EnumValues = propertyType.IsEnum

@@ -74,7 +74,7 @@ Shows what the node does with real data: for each example its parameters, what i
 
 | Setting | Meaning |
 |---|---|
-| Name | Unique in the workflow. Expressions use it: `$node["Name"]`. |
+| Name | Unique in the workflow. Expressions use it: `$node["Name"]`; when you rename a node, these references in the other nodes change with it. Some nodes name themselves after their parameters, e.g. `lv_lines (Update)`, until you give them a name of your own. Long names wrap to three lines in the canvas. |
 | Notes | Free text for yourself. |
 | Disabled | The node passes its items through without running. |
 | Always execute | Run the node even when it received no items. |

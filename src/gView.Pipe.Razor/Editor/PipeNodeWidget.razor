@@ -1,7 +1,7 @@
 @using Blazor.Diagrams.Components.Renderers
 
 <div class="gview-pipe-node @CssClass" style="width:@(PipeNodeModel.Width)px;height:@(Node.Height)px;--gview-pipe-accent:@PipeNodeVisuals.Accent(Node.Descriptor)">
-    <div class="gview-pipe-node-header">
+    <div class="gview-pipe-node-header" style="height:@(46 + Node.HeaderExtra)px">
         <MudIcon Icon="@PipeNodeVisuals.Icon(Node.Descriptor)" Size="Size.Small" Class="gview-pipe-node-icon" />
         <div class="gview-pipe-node-titles">
             <div class="gview-pipe-node-title" title="@Node.Node.Name">@Node.Node.Name</div>

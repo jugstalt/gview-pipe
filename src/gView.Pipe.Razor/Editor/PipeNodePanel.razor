@@ -86,7 +86,7 @@
         <div class="@(ReadOnly ? "gview-pipe-readonly" : null)" inert="@ReadOnly">
         <MudStack Spacing="3">
             <MudTextField T="string" Immediate="true" DebounceInterval="300" Label="Name" Variant="Variant.Outlined" Margin="Margin.Dense"
-                          HelperText="Unique in the workflow; used by $node[&quot;Name&quot;] expressions"
+                          HelperText="@(Model.Node.AutoName && Model.Descriptor?.HasTitle == true ? "Follows the parameters until you change it; unique in the workflow, used by $node[\"Name\"] expressions" : "Unique in the workflow; used by $node[\"Name\"] expressions, which follow a rename")"
                           Error="@(_nameError is not null)" ErrorText="@_nameError"
                           Value="@Model.Node.Name" ValueChanged="RenameAsync" />
             <MudTextField T="string" Immediate="true" DebounceInterval="300" Label="Notes" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2"
@@ -168,6 +168,9 @@
     [Parameter] public EventCallback OnDelete { get; set; }
 
     [Parameter] public Func<PipeNodeModel, string, bool> IsNameTaken { get; set; } = (_, _) => false;
+
+    /// <summary>Renames the node and the references to it in other nodes; without it only the name changes.</summary>
+    [Parameter] public Action<PipeNodeModel, string>? RenameNode { get; set; }
 
     [Parameter] public EventCallback OnRunToHere { get; set; }
 
@@ -409,9 +412,21 @@
             : IsNameTaken(Model, name) ? "Another node already has this name"
             : null;
 
-        if (_nameError is null)
+        if (_nameError is null && name != Model.Node.Name)
         {
-            await ChangeAsync(() => Model.Node.Name = name);
+            await ChangeAsync(() =>
+            {
+                // a name of the user's own: the node no longer follows its parameters
+                Model.Node.AutoName = false;
+                if (RenameNode is not null)
+                {
+                    RenameNode(Model, name);
+                }
+                else
+                {
+                    Model.Node.Name = name;
+                }
+            });
         }
     }
 }

@@ -74,7 +74,7 @@ Zeigt, was der Node mit echten Daten macht: je Beispiel die Parameter, was es vo
 
 | Einstellung | Bedeutung |
 |---|---|
-| Name | Eindeutig im Workflow. Ausdrücke nutzen ihn: `$node["Name"]`. |
+| Name | Eindeutig im Workflow. Ausdrücke nutzen ihn: `$node["Name"]`; benennst du einen Node um, ändern sich diese Verweise in den anderen Nodes mit. Manche Nodes benennen sich nach ihren Parametern, zum Beispiel `lv_lines (Update)`, bis du ihnen einen eigenen Namen gibst. Lange Namen brechen im Diagramm auf drei Zeilen um. |
 | Notes | Freitext für dich. |
 | Disabled | Der Node reicht seine Items durch, ohne zu laufen. |
 | Always execute | Den Node auch laufen lassen, wenn er keine Items bekommen hat. |

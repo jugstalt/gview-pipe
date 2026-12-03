@@ -26,6 +26,12 @@ public sealed class PipeOptionsAttribute : Attribute
 {
     /// <summary>Show a refresh button that asks for the options with <c>refresh = true</c>.</summary>
     public bool Refreshable { get; set; }
+
+    /// <summary>
+    /// The options are suggestions: any other text can be entered too, e.g. the name of a feature class that
+    /// doesn't exist yet, or an expression. Only for string parameters.
+    /// </summary>
+    public bool AllowCustomValue { get; set; }
 }
 
 /// <summary>An entry of an ordered selection list: the option's value and whether it is switched on.</summary>

@@ -14,6 +14,7 @@ public sealed class PipeNodeDescriptor
     public bool HasDynamicPorts { get; init; }
     public bool HasHints { get; init; }
     public bool HasParameterOptions { get; init; }
+    public bool HasTitle { get; init; }
     public bool Obsolete { get; init; }
 
     /// <summary>Examples of the node (<see cref="PipeNodeExamplesAttribute"/>, ADR 0043).</summary>

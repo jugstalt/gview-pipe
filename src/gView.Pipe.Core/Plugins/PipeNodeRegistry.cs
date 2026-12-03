@@ -54,6 +54,29 @@ internal sealed class PipeNodeRegistry : IPipeNodeRegistry
             ? ((IPipeNodeHints)ActivatorUtilities.CreateInstance(_services, descriptor.NodeType)).GetHints(parameters)
             : [];
 
+    public string? GetTitle(PipeNodeDescriptor descriptor, JsonObject parameters)
+    {
+        if (!descriptor.HasTitle)
+        {
+            return null;
+        }
+
+        var node = (IPipeNodeTitle)ActivatorUtilities.CreateInstance(_services, descriptor.NodeType);
+        try
+        {
+            var title = node.GetTitle(parameters)?.Trim();
+            return string.IsNullOrEmpty(title) ? null : title;
+        }
+        catch (Exception)
+        {
+            return null;   // a title is a convenience; a broken one must not stop the editor
+        }
+        finally
+        {
+            (node as IDisposable)?.Dispose();
+        }
+    }
+
     public async Task<IReadOnlyList<PipeParameterOption>> GetParameterOptionsAsync(PipeNodeDescriptor descriptor, string parameter, JsonObject parameters,
         bool refresh = false, CancellationToken cancellationToken = default)
     {

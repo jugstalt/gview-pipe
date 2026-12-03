@@ -58,7 +58,7 @@ Einzelheiten der neuen Featureclass bestimmt das Ziel: eigene ID- und Geometries
 
 ## Lesen und Schreiben
 
-Die Featureclass von Read Features, Write Features und Copy Feature Class ist eine **Auswahlliste** der gewählten Datenquelle. Bleibt die Liste leer, ist die Datenquelle vom Pipe-Server aus nicht erreichbar; prüfe das Credential. Eine Auswahlliste nimmt keine Ausdrücke, die Featureclass dieser Nodes steht also fest im Workflow.
+Die Featureclass von Read Features, Write Features, Feature Class und Copy Feature Class (Quelle und Ziel) **schlägt** beim Tippen die Featureclasses der gewählten Datenquelle **vor**; jeder andere Name lässt sich ebenso eingeben, zum Beispiel einer, den ein Create erst anlegt. Ein Name, der nicht in der Liste steht, ist als *New* markiert. Bleibt die Liste leer, ist die Datenquelle vom Pipe-Server aus nicht erreichbar; prüfe das Credential. Die Nodes benennen sich nach Featureclass und Operation, zum Beispiel `BEN_DISSOLVED (Create if not exists)`, bis du sie umbenennst.
 
 **Read Features** hat neben den Filtern diese Optionen:
 

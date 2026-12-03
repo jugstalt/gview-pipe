@@ -38,7 +38,50 @@ public sealed class PipeNodeModel : NodeModel
 
     public IEnumerable<PipePortModel> OutputPorts => Ports.OfType<PipePortModel>().Where(p => !p.IsInput).OrderBy(p => p.Index);
 
-    public double Height => HeaderHeight + Math.Max(1, Math.Max(InputPorts.Count(), OutputPorts.Count())) * PortSpacing + 8;
+    /// <summary>Height of one more line of the title (gview-pipe.css: .gview-pipe-node-title).</summary>
+    public const double TitleLineHeight = 16;
+
+    // characters of the bold title that fit into one line next to the icon and the status
+    private const int TitleLineLength = 18;
+
+    /// <summary>Lines the title wraps to, at most 3 (CSS clamps it there); estimated, the browser measures nothing here.</summary>
+    public int TitleLines
+    {
+        get
+        {
+            var lines = 1;
+            var length = 0;
+            foreach (var word in Node.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var needed = length == 0 ? word.Length : length + 1 + word.Length;
+                if (needed <= TitleLineLength)
+                {
+                    length = needed;
+                    continue;
+                }
+                // a word longer than a line breaks anywhere
+                lines += length == 0 ? 0 : 1;
+                lines += (word.Length - 1) / TitleLineLength;
+                length = (word.Length - 1) % TitleLineLength + 1;
+            }
+            return Math.Clamp(lines, 1, 3);
+        }
+    }
+
+    /// <summary>Extra height of the header for a title over several lines.</summary>
+    public double HeaderExtra => (TitleLines - 1) * TitleLineHeight;
+
+    /// <summary>Top of the first port row inside the node.</summary>
+    public double PortsTop => HeaderHeight + HeaderExtra;
+
+    public double Height => PortsTop + Math.Max(1, Math.Max(InputPorts.Count(), OutputPorts.Count())) * PortSpacing + 8;
+
+    /// <summary>After a rename: the title may take more or fewer lines, so size and ports move.</summary>
+    public void UpdateSize()
+    {
+        Size = new Size(Width, Height);
+        RefreshAll();
+    }
 
     public PipePortModel? FindPort(string name, bool isInput)
         => Ports.OfType<PipePortModel>().FirstOrDefault(p => p.IsInput == isInput && p.PortName == name);
@@ -109,7 +152,7 @@ public sealed class PipePortModel : PortModel
     public int Index { get; set; }
 
     /// <summary>Vertical center of the port inside the node widget.</summary>
-    public double OffsetY => PipeNodeModel.HeaderHeight + Index * PipeNodeModel.PortSpacing + PipeNodeModel.PortSpacing / 2;
+    public double OffsetY => ((PipeNodeModel)Parent).PortsTop + Index * PipeNodeModel.PortSpacing + PipeNodeModel.PortSpacing / 2;
 
     /// <summary>Top left corner of the port circle in diagram coordinates.</summary>
     public Point ExpectedPosition => new(

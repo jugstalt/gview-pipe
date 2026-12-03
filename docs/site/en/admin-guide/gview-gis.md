@@ -58,7 +58,7 @@ The target decides details of the new feature class: its own id and geometry col
 
 ## Reading and writing
 
-The feature class of Read Features, Write Features and Copy Feature Class is a **choice list** of the selected data source. If the list stays empty, the data source can't be reached from the Pipe server; check the credential. A choice list takes no expressions, so the feature class of these nodes is fixed in the workflow.
+The feature class of Read Features, Write Features, Feature Class and Copy Feature Class (source and target) **suggests** the feature classes of the selected data source while you type; any other name can be entered too, e.g. one that a Create makes first. A name not in the list is marked *New*. If the list stays empty, the data source can't be reached from the Pipe server; check the credential. The nodes name themselves after feature class and operation, e.g. `BEN_DISSOLVED (Create if not exists)`, until you rename them.
 
 **Read Features** has these options besides the filters:
 

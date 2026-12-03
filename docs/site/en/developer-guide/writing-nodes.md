@@ -137,7 +137,9 @@ Increase `Version` on the attribute when you rename or restructure parameters, a
 
 ## Values that depend on the server
 
-A parameter can offer values that the server computes from the other parameters (for example the files of a folder): mark it with `[PipeOptions]` and implement `IPipeParameterOptions` on the node. A `string` becomes a choice of one option, a `List<PipeSelection>` an ordered list whose entries can be switched on and off. `Refreshable = true` adds a refresh button.
+A parameter can offer values that the server computes from the other parameters (for example the files of a folder): mark it with `[PipeOptions]` and implement `IPipeParameterOptions` on the node. A `string` becomes a choice of one option, a `List<PipeSelection>` an ordered list whose entries can be switched on and off. `Refreshable = true` adds a refresh button. With `AllowCustomValue = true` the options of a `string` are only suggestions while typing: any other text is kept, e.g. the name of something that doesn't exist yet.
+
+A node can name itself after its parameters: implement `IPipeNodeTitle.GetTitle(parameters)` and return e.g. `"lv_lines (Update)"`, or null when the parameters give no title yet. The editor uses it as the node's name until the user renames the node (`PipeWorkflowNode.AutoName`), adds a number when the name is taken, and moves `$node["…"]` references in the other nodes along.
 
 ## Examples
 

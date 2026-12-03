@@ -13,6 +13,11 @@ public sealed class PipeWorkflowNode
     /// <summary>Unique within the workflow; referenced by expressions (<c>$node["Name"]</c>).</summary>
     public string Name { get; set; } = "";
 
+    /// <summary>
+    /// The editor names the node after its parameters (<see cref="Nodes.IPipeNodeTitle"/>) until the user renames it.
+    /// </summary>
+    public bool AutoName { get; set; }
+
     /// <summary>Node type id (<see cref="Nodes.PipeNodeAttribute.Id"/>).</summary>
     public Guid Type { get; set; }
 
