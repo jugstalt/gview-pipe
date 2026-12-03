@@ -494,9 +494,30 @@ public class PipeEngineTests
         Assert.Equal(3, execution.NodeRuns["chatty"].Logs.Count(l => l.Message.StartsWith("step")));
     }
 
+    [Fact]
+    public async Task Progress_reaches_the_observer_throttled_with_the_last_word()
+    {
+        var observer = new RecordingObserver();
+        var workflow = new PipeWorkflowBuilder()
+            .Node("busy", TestNodeIds.Progress)
+            .Build();
+
+        var execution = await RunAsync(workflow, new PipeExecutionRequest { Observer = observer });
+
+        Assert.Equal(PipeExecutionStatus.Success, execution.Status);
+        var progress = observer.Events.Where(e => e.StartsWith("progress:")).ToList();
+        // the first report at once, the last one held until the interval was over; the thousand in between dropped
+        Assert.Equal(["progress:busy:1/1000:", "progress:busy:1000/1000:the long step"], progress);
+        Assert.True(observer.Events.IndexOf(progress[^1]) < observer.Events.IndexOf("node-finished:busy"));
+        Assert.Null(execution.NodeRuns["busy"].Progress);
+    }
+
     private sealed class RecordingObserver : IPipeExecutionObserver
     {
         public List<string> Events { get; } = new();
+
+        public Task OnNodeProgressAsync(PipeExecution execution, PipeNodeRun run, PipeNodeProgress progress)
+            => Record($"progress:{run.NodeId}:{progress.Done}/{progress.Total}:{progress.Text}");
 
         public Task OnExecutionStartedAsync(PipeExecution execution) => Record("execution-started");
         public Task OnNodeStartedAsync(PipeExecution execution, PipeNodeRun run) => Record($"node-started:{run.NodeId}");

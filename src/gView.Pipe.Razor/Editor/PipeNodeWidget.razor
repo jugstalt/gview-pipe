@@ -49,10 +49,36 @@
         </div>
         <PortRenderer @key="port" Port="port" Class="@($"gview-pipe-port out {(port.PortName == PipePorts.Error ? "error" : "")}")" Style="@($"top:{port.OffsetY}px")" />
     }
+
+    @if (Node.Run is { Status: PipeNodeRunStatus.Running, Progress: { } progress })
+    {
+        @* how far the running node is (ADR 0048): a share when the total is known, else a running bar *@
+        <div class="gview-pipe-node-progress" title="@ProgressText(progress)">
+            <div class="gview-pipe-node-progress-text">@ProgressText(progress)</div>
+            <MudProgressLinear Color="Color.Info" Size="Size.Small" Rounded="true"
+                               Indeterminate="@(progress.Fraction is null)" Value="@((progress.Fraction ?? 0) * 100)" />
+        </div>
+    }
 </div>
 
 @code {
     [Parameter] public PipeNodeModel Node { get; set; } = default!;
+
+    // e.g. "1.2 M of 3.4 M · 35 % · group 4"; the line is cut on the node, the tooltip has all of it
+    static private string ProgressText(PipeNodeProgress progress)
+    {
+        var numbers = progress.Done <= 0 && progress.Total is null ? null
+            : progress.Total is { } total ? $"{Short(progress.Done)} of {Short(total)} · {progress.Fraction * 100:N0} %"
+            : Short(progress.Done);
+        return string.Join(" · ", new[] { numbers, progress.Text }.Where(t => !string.IsNullOrWhiteSpace(t)));
+    }
+
+    static private string Short(long value) => value switch
+    {
+        >= 1_000_000 => $"{value / 1_000_000.0:0.#} M",
+        >= 10_000 => $"{value / 1_000.0:0.#} k",
+        _ => value.ToString("N0")
+    };
 
     private string CssClass => string.Join(' ', new[]
     {

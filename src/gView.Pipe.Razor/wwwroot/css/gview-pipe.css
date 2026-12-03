@@ -487,6 +487,25 @@
         border-radius: 22px 8px 8px 22px;
     }
 
+    /* progress of a running node (ADR 0048): one line of text and a bar at the bottom, between the ports */
+    .gview-pipe-node-progress {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 6px;
+        pointer-events: none;
+    }
+
+    .gview-pipe-node-progress-text {
+        font-size: .68rem;
+        line-height: 1.2;
+        margin-bottom: 2px;
+        opacity: .8;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
     .gview-pipe-node.selected {
         border-color: var(--mud-palette-primary);
         box-shadow: 0 0 0 2px var(--mud-palette-primary);

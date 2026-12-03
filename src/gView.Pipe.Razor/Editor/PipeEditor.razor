@@ -1833,5 +1833,8 @@
         public Task OnNodeFinishedAsync(PipeExecution execution, PipeNodeRun run) => _editor.NodeRunChangedAsync(run);
 
         public Task OnNodeLogAsync(PipeExecution execution, PipeNodeRun run, PipeLogEntry entry) => _editor.LiveLineAsync(run, entry);
+
+        // the bar on the node (ADR 0048); the engine sends at most two a second per node
+        public Task OnNodeProgressAsync(PipeExecution execution, PipeNodeRun run, PipeNodeProgress progress) => _editor.NodeRunChangedAsync(run);
     }
 }

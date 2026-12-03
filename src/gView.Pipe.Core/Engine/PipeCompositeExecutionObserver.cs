@@ -27,6 +27,9 @@ internal sealed class PipeCompositeExecutionObserver : IPipeExecutionObserver
     public Task OnNodeLogAsync(PipeExecution execution, PipeNodeRun run, PipeLogEntry entry)
         => NotifyAsync(o => o.OnNodeLogAsync(execution, run, entry));
 
+    public Task OnNodeProgressAsync(PipeExecution execution, PipeNodeRun run, Abstraction.Nodes.PipeNodeProgress progress)
+        => NotifyAsync(o => o.OnNodeProgressAsync(execution, run, progress));
+
     public Task OnExecutionFinishedAsync(PipeExecution execution)
         => NotifyAsync(o => o.OnExecutionFinishedAsync(execution));
 

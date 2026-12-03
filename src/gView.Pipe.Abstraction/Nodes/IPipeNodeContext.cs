@@ -65,4 +65,11 @@ public interface IPipeNodeContext
 
     /// <summary>Services of the current execution scope.</summary>
     IServiceProvider Services { get; }
+
+    /// <summary>
+    /// Tells how far the node is while it runs, e.g. after every thousand features; the editor shows it on the node.
+    /// Call it as often as convenient: the engine passes on at most two reports a second (the latest wins). Nothing is
+    /// stored; log what belongs into the history. The default does nothing, for contexts written before this member.
+    /// </summary>
+    void ReportProgress(PipeNodeProgress progress) { }
 }

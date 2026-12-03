@@ -23,8 +23,15 @@ namespace gView.Pipe.Core.Engine;
 
 internal sealed class PipeNodeContext : IPipeNodeContext
 {
+    /// <summary>Progress reports passed on per node run at most this often (ADR 0048).</summary>
+    static public readonly TimeSpan ProgressInterval = TimeSpan.FromMilliseconds(500);
+
     private readonly PipeExecutionState _state;
     private readonly IReadOnlyDictionary<string, IReadOnlyList<PipeItem>> _inputs;
+    private readonly Action<PipeNodeProgress>? _progress;
+    private readonly Lock _progressLock = new();
+    // when the last report went out; long before the node started, so the first one goes at once
+    private long _lastProgress = System.Environment.TickCount64 - 60_000;
 
     public PipeNodeContext(
         PipeExecutionState state,
@@ -32,10 +39,12 @@ internal sealed class PipeNodeContext : IPipeNodeContext
         JsonObject parameters,
         IReadOnlyDictionary<string, IReadOnlyList<PipeItem>> inputs,
         IServiceProvider services,
-        ILogger logger)
+        ILogger logger,
+        Action<PipeNodeProgress>? progress = null)
     {
         _state = state;
         _inputs = inputs;
+        _progress = progress;
         ExpressionInput = PipeExecutionState.InputView(GetInput());
         NodeId = node.Id;
         NodeName = node.Name;
@@ -56,6 +65,55 @@ internal sealed class PipeNodeContext : IPipeNodeContext
     public IPipeBinaryStore BinaryStore => _state.BinaryStore;
     public ILogger Logger { get; }
     public IServiceProvider Services { get; }
+
+    /// <summary>
+    /// Passes a report on at most every <see cref="ProgressInterval"/>; a report in between is held and the latest of
+    /// them goes out when the interval is over, so the last word of a node before a long step isn't lost.
+    /// </summary>
+    public void ReportProgress(PipeNodeProgress progress)
+    {
+        if (_progress is null)
+        {
+            return;
+        }
+        lock (_progressLock)
+        {
+            var wait = _lastProgress + (long)ProgressInterval.TotalMilliseconds - System.Environment.TickCount64;
+            if (wait > 0)
+            {
+                var scheduled = _heldProgress is not null;
+                _heldProgress = progress;
+                if (!scheduled)
+                {
+                    _ = SendHeldAsync(wait);
+                }
+                return;
+            }
+            _lastProgress = System.Environment.TickCount64;
+        }
+        _progress(progress);
+    }
+
+    private PipeNodeProgress? _heldProgress;
+
+    private async Task SendHeldAsync(long delay)
+    {
+        await Task.Delay(TimeSpan.FromMilliseconds(delay));
+        PipeNodeProgress? held;
+        lock (_progressLock)
+        {
+            held = _heldProgress;
+            _heldProgress = null;
+            _lastProgress = System.Environment.TickCount64;
+        }
+        if (held is not null && !Finished)
+        {
+            _progress!(held);
+        }
+    }
+
+    /// <summary>Set by the engine when the node run ended: held reports are dropped then.</summary>
+    public bool Finished { get; set; }
 
     public IReadOnlyList<PipeItem> GetInput(string port = PipePorts.Main)
         => _inputs.TryGetValue(port, out var items) ? items : [];

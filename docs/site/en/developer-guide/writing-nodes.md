@@ -62,6 +62,7 @@ A **new instance** of the class is created for every execution and constructor i
 | `Evaluate(template, item)` | Evaluates a template string such as `"Hello {{ $json.name }}"`. |
 | `GetCredentialAsync<T>(id)` | The decrypted data of a credential, bound to your credential class. |
 | `Logger` | Writes to the application log and to the node's **Logs** tab. |
+| `ReportProgress(progress)` | Tells how far the node is while it runs, e.g. `new PipeNodeProgress(done, total, "group 4")`; the editor shows it as a bar on the node. Call it as often as you like: the engine passes on at most two reports a second, and the last one before a long step still arrives. It isn't stored; log what the history needs. |
 | `BinaryStore` | Reads and writes the bytes of binary attachments. `CreateAsync(fileName, mimeType, placement)` writes large content piece by piece without holding it in memory; `placement` keeps it in memory (`Memory`), in a temp file of the run (`File`) or decides by size (`Auto`). |
 | `ExecuteWorkflowAsync(id, items)` | Runs another workflow as a sub-workflow. |
 | `Environment`, `Variables` | The environment of the run and its resolved [variables](../user-guide/variables.md). Mask `Variables.SecretValues` in anything the node outputs. |

@@ -1,3 +1,5 @@
+using gView.Pipe.Abstraction.Nodes;
+
 namespace gView.Pipe.Abstraction.Execution;
 
 /// <summary>
@@ -17,6 +19,12 @@ public interface IPipeExecutionObserver
     /// <see cref="PipeNodeRun.Logs"/> when the node has finished. Called in order, without waiting for the observer.
     /// </summary>
     Task OnNodeLogAsync(PipeExecution execution, PipeNodeRun run, PipeLogEntry entry) => Task.CompletedTask;
+
+    /// <summary>
+    /// A running node reported how far it is (<see cref="PipeNodeRun.Progress"/> holds it too), at most twice a second
+    /// per node. Called without waiting for the observer.
+    /// </summary>
+    Task OnNodeProgressAsync(PipeExecution execution, PipeNodeRun run, PipeNodeProgress progress) => Task.CompletedTask;
 
     Task OnExecutionFinishedAsync(PipeExecution execution) => Task.CompletedTask;
 }

@@ -62,6 +62,13 @@ internal sealed class PipeExecutionMonitor : IPipeExecutionObserver, IPipeRunnin
         return Task.CompletedTask;
     }
 
+    /// <summary>The run holds the progress already; watchers only need to hear that it changed (ADR 0048).</summary>
+    public Task OnNodeProgressAsync(PipeExecution execution, PipeNodeRun run, Abstraction.Nodes.PipeNodeProgress progress)
+    {
+        Raise(execution.Id);
+        return Task.CompletedTask;
+    }
+
     public Task OnExecutionFinishedAsync(PipeExecution execution)
     {
         lock (_lock)

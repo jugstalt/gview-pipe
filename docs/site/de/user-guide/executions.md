@@ -6,7 +6,7 @@ Eine **Execution** ist ein Lauf eines Workflows, gestartet vom Editor, von einem
 
 Die Startseite listet jeden laufenden Lauf, egal wer ihn gestartet hat (der Editor, Cron, ein Webhook oder ein Sub-Workflow). Jeder Eintrag zeigt den Workflow, seinen aktuellen Node und die letzte Ausgabezeile. Die obere Leiste zeigt **n running**.
 
-Klicke einen Lauf an, um ihn im Editor **live zu verfolgen**. Im Editor kannst du ihn auch **stoppen**. Läufe, die ein Webhook gestartet hat, laufen weiter, auch wenn der Aufrufer die Verbindung trennt; Stoppen ist also der Weg, einen früh zu beenden.
+Klicke einen Lauf an, um ihn im Editor **live zu verfolgen**. Nodes, die sagen, wie weit sie sind, zum Beispiel die GIS-Nodes über [Feature-Sets](../admin-guide/gview-gis.md#feature-sets), zeigen unten einen Balken mit den Zahlen und dem, was sie gerade tun: mit Anteil, wenn die Gesamtzahl bekannt ist, sonst als laufender Balken. Im Editor kannst du ihn auch **stoppen**. Läufe, die ein Webhook gestartet hat, laufen weiter, auch wenn der Aufrufer die Verbindung trennt; Stoppen ist also der Weg, einen früh zu beenden.
 
 !!! note
     Die Liste zeigt Läufe dieser App-Instanz. Ein beendeter Lauf bleibt eine Minute sichtbar.

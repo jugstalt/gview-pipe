@@ -379,7 +379,7 @@ internal sealed class PipeEngine : IPipeEngine
 
                 try
                 {
-                    var outputs = await ExecuteNodeAsync(state, node, descriptor, inputs, services, runLogger, timeoutCts.Token);
+                    var outputs = await ExecuteNodeAsync(state, node, descriptor, inputs, services, runLogger, ProgressOf(state, run, observer), timeoutCts.Token);
                     await FinishRunAsync(state, run, PipeNodeRunStatus.Success, outputs, observer, runLogger);
                     return new NodeOutcome(outputs, false, null);
                 }
@@ -427,6 +427,18 @@ internal sealed class PipeEngine : IPipeEngine
         return await HandleFailureAsync(state, node, run, inputs, lastError, observer, runLogger);
     }
 
+    /// <summary>Progress of a running node onto its run and to the observers (ADR 0048); the context throttles it.</summary>
+    static private Action<PipeNodeProgress> ProgressOf(PipeExecutionState state, PipeNodeRun run, IPipeExecutionObserver observer)
+        => progress =>
+        {
+            if (run.Status != PipeNodeRunStatus.Running)
+            {
+                return;
+            }
+            run.Progress = progress;
+            _ = observer.OnNodeProgressAsync(state.Execution, run, progress);
+        };
+
     private async Task<PortItems> ExecuteNodeAsync(
         PipeExecutionState state,
         PipeWorkflowNode node,
@@ -434,6 +446,7 @@ internal sealed class PipeEngine : IPipeEngine
         PortItems inputs,
         IServiceProvider services,
         ILogger logger,
+        Action<PipeNodeProgress> progress,
         CancellationToken cancellationToken)
     {
         var instance = (IPipeNode)ActivatorUtilities.CreateInstance(services, descriptor.NodeType);
@@ -445,7 +458,7 @@ internal sealed class PipeEngine : IPipeEngine
                 parameters = migration.MigrateParameters(node.TypeVersion, parameters);
             }
 
-            var context = new PipeNodeContext(state, node, parameters, inputs, services, logger);
+            var context = new PipeNodeContext(state, node, parameters, inputs, services, logger, progress);
             try
             {
                 var result = await instance.ExecuteAsync(context, cancellationToken);
@@ -453,6 +466,7 @@ internal sealed class PipeEngine : IPipeEngine
             }
             finally
             {
+                context.Finished = true;
                 WarnOfManyEvaluations(state, context, logger);
             }
         }
@@ -542,6 +556,7 @@ internal sealed class PipeEngine : IPipeEngine
         PipeNodeRunLogger? runLogger = null)
     {
         run.Status = status;
+        run.Progress = null;
         run.StartedAt ??= DateTimeOffset.UtcNow;
         run.FinishedAt = DateTimeOffset.UtcNow;
         run.Outputs = outputs.ToDictionary(p => p.Key, p => p.Value.ToList());

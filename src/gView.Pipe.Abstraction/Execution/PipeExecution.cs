@@ -66,6 +66,10 @@ public sealed class PipeNodeRun
     /// <summary>What the node logged during this run, plus the engine's messages about it (retries, errors).</summary>
     public List<PipeLogEntry> Logs { get; set; } = new();
 
+    /// <summary>How far the node is while it runs (ADR 0048); null when it reports nothing or has finished. Not stored.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Nodes.PipeNodeProgress? Progress { get; set; }
+
     /// <summary>The saved items of the output port are only the first ones of <see cref="OutputCounts"/> (ADR 0045).</summary>
     public bool IsOutputTruncated(string port)
         => Outputs?.GetValueOrDefault(port) is { } items && items.Count < OutputCounts.GetValueOrDefault(port);

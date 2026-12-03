@@ -18,6 +18,7 @@ static public class TestNodeIds
     public const string Versioned = "00000000-0000-4000-8000-000000000007";
     public const string BinaryLength = "00000000-0000-4000-8000-000000000008";
     public const string Chatty = "00000000-0000-4000-8000-000000000009";
+    public const string Progress = "00000000-0000-4000-8000-00000000000a";
     public const string Unknown = "00000000-0000-4000-8000-0000000000ff";
 }
 
@@ -91,6 +92,22 @@ public sealed class FailNode : IPipeNode<FailParameters>
 }
 
 /// <summary>Logs three lines with a pause between them, like a script printing its progress.</summary>
+/// <summary>Reports progress a thousand times at once, then a last word before a long step (ADR 0048).</summary>
+[PipeNode(TestNodeIds.Progress, "Progress")]
+public sealed class ProgressNode : IPipeNode
+{
+    public async Task<PipeNodeResult> ExecuteAsync(IPipeNodeContext context, CancellationToken cancellationToken)
+    {
+        for (var i = 1; i <= 1000; i++)
+        {
+            context.ReportProgress(new PipeNodeProgress(i, 1000));
+        }
+        context.ReportProgress(new PipeNodeProgress(1000, 1000, "the long step"));
+        await Task.Delay(900, cancellationToken);
+        return PipeNodeResult.FromMain(context.GetInput());
+    }
+}
+
 [PipeNode(TestNodeIds.Chatty, "Chatty")]
 public sealed class ChattyNode : IPipeNode
 {
