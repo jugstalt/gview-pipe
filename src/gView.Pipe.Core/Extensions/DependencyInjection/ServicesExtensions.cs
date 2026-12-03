@@ -62,6 +62,9 @@ static public class ServicesExtensions
         services.TryAddSingleton<IPipeWorkflowRunner, PipeWorkflowRunner>();
         services.TryAddSingleton<PipeExecutionRetention>();
         services.AddHostedService(sp => sp.GetRequiredService<PipeExecutionRetention>());
+        // temp folders of runs the process didn't finish (ADR 0047)
+        services.TryAddSingleton<PipeTempCleanup>();
+        services.AddHostedService(sp => sp.GetRequiredService<PipeTempCleanup>());
         // observes every execution, so live views see runs of all triggers
         services.TryAddSingleton<PipeExecutionMonitor>();
         services.TryAddSingleton<IPipeRunningExecutions>(sp => sp.GetRequiredService<PipeExecutionMonitor>());

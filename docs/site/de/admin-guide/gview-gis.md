@@ -62,7 +62,7 @@ Die Featureclass von Read Features, Write Features, Feature Class und Copy Featu
 
 **Read Features** hat neben den Filtern diese Optionen:
 
-- *Output*: **Features**, **Distinct values** (ein Item je Kombination der *Fields*, ohne Geometrie, zum Beispiel eine Liste von Abgängen) oder **Count** (ein Item `{ featureClass, count }`).
+- *Output*: **Features**, **Distinct values** (ein Item je Kombination der *Fields*, ohne Geometrie, zum Beispiel eine Liste von Abgängen), **Count** (ein Item `{ featureClass, count }`) oder **Feature set (read on demand)** (ein Item, das für die Features steht, siehe [Feature-Sets](#feature-sets)).
 - *Order by*: Felder mit `asc` oder `desc`, zum Beispiel `voltage desc, line_id`; *Offset* mit *Limit* liest seitenweise. Nicht jede Datenquelle sortiert oder überspringt: Shape-Dateien tun es nicht.
 - *Filter geometry* ist eine GeoJSON-Geometrie oder ein Feature, oder eine Bounding Box `[minx, miny, maxx, maxy]`.
 
@@ -75,7 +75,7 @@ Die Featureclass von Read Features, Write Features, Feature Class und Copy Featu
 
 ## Räumliche Operationen
 
-**Geometry** ändert jedes Item (Buffer, Parallelkurve, Glätten, Punkt bei Abstand, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Fläche und Länge), **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen, Polygonize), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Zerschneiden, Übernahme von Properties, Lage entlang einer Linie). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features.
+**Geometry** ändert jedes Item (Buffer, Parallelkurve, Glätten, Punkt bei Abstand, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Fläche und Länge), **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen, Polygonize), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Zerschneiden, Übernahme von Properties, Lage entlang einer Linie). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features, oder auf [Feature-Sets](#feature-sets).
 
 - Sie rechnen in den Koordinaten der Items. Buffer, Flächen, Längen und Abstände brauchen ein projiziertes Koordinatensystem in Metern: Items mit einem geographischen `srs` wie 4326 werden abgelehnt. Lies sie mit einem *Target SRS* wie 31256.
 - Items mit verschiedenem `srs` in einem Node sind ein Fehler; nichts wird still umgerechnet.
@@ -150,4 +150,34 @@ Ein Item ist ein Feature:
 - Die Geometrie bleibt im Koordinatensystem der Quelle; `srs` ist dessen EPSG-Code (leer, wenn gView ihn nicht kennt). Anders als bei reinem GeoJSON wird nur dann nach WGS 84 umgerechnet, wenn *Target SRS* es verlangt.
 - Datumswerte werden ISO-Text, Binärfelder fallen weg.
 
-Pipe hält Items im Speicher. Lies pro Lauf einige zehntausend Features, nicht Millionen.
+Pipe hält Items im Speicher. Als Items lies pro Lauf einige zehntausend Features, nicht Millionen; für mehr nimm Feature-Sets.
+
+## Feature-Sets
+
+Ein **Feature-Set** ist ein Item, das für viele Features steht, damit Millionen davon nie zu Items werden: Read Features mit *Output* **Feature set (read on demand)** liefert
+
+```json
+{ "type": "FeatureSet", "source": "query", "featureClass": "parcel_uses", "srs": 31256, "query": { … } }
+```
+
+Gelesen wird dabei noch nichts. **Spatial Aggregate**, **Geometry**, **Spatial Join** (`main` und `overlay`) und **Write Features** nehmen statt Items auch ein Set und lesen seine Features einzeln, während sie laufen; kommt ein Set herein, geht ein Set hinaus, jetzt mit den Features in einer Datei des Laufs:
+
+```json
+{ "type": "FeatureSet", "source": "file", "count": 14, "srs": 31256, "bbox": [-105211.4, 158032.9, 32115.0, 270114.6] }
+```
+
+Ein Dissolve der Benutzungsabschnitte eines Katasters sieht so aus:
+
+`Read Features (Output Feature set)` → `Spatial Aggregate (Dissolve, Group by landuse)` → `Write Features (Insert)`
+
+- Jeder Node, der ein Set „read on demand“ bekommt, liest die Datenquelle neu: Zwei Nodes hinter einem Read Features lesen sie zweimal. Der Node **Feature Set** mit *Cache* liest sie einmal und hält die Features für den Lauf, *Keep in* **Memory** (bis 2 GB) oder **Temp folder**.
+- *To items* von Feature Set macht aus einem Set GeoJSON-Items, zum Beispiel für If, Set oder Code, oder mit *Limit* `100`, um die ersten Features im Editor anzusehen. *From items* macht aus Items ein Set.
+- Ein Eingang nimmt Items oder Sets, nicht beides. Mehrere Sets an einem Eingang werden nacheinander gelesen.
+- **Dissolve** hält nur seine Gruppen: je Gruppe die Aggregate und die noch nicht vereinigten Geometrien, die in Blöcken zu 1.000 vereinigt werden. Sind die *Group by*-Felder Felder der Featureclass, sortiert die Datenquelle die Features danach, und jede Gruppe wird geschrieben, sobald die nächste beginnt. Die anderen Operationen von Spatial Aggregate brauchen alle Geometrien auf einmal, halten sie aber kompakt, nicht als GeoJSON.
+- Ausdrücke wie *Distance* `{{ $json.properties.width / 2 }}` von Geometry sehen jedes Feature als Item.
+- **Write Features** schreibt ein Set in Häppchen der *Batch size*. *Main* bekommt statt der geschriebenen Features ein Item `{ featureClass, mode, written, failed }`; mit *On error* **Skip item** bekommt *Error* ein Set der gescheiterten Features, jedes mit dem Grund in der Property `error`. Kommt das Set aus der Datenquelle, in die geschrieben wird, wird es erst in den Temp-Ordner des Laufs gelesen: Ein offener Cursor würde eine SQLite-Datei sperren, anderswo die Zeilen, die sich ändern.
+- Die Nodes loggen alle 100.000 Features und am Ende die Summe mit der Dauer; die History zeigt die Set-Items, nicht die Features.
+- Die Dateien eines Laufs werden gelöscht, wenn er endet; ist der Pipe-Dienst während eines Laufs beendet worden, beim nächsten Start. Sie liegen im Temp-Ordner des Systems oder in `Pipe:TempPath` und brauchen Platz für die Features aller laufenden Sets.
+- Ein Replay liest ein Set „read on demand“ neu aus der Datenquelle. Ein Set mit Datei gehört zu seinem Lauf: Replaye ab dem Node, der es erzeugt hat.
+
+Gemessen mit Polygonen zu 32 Stützpunkten in 10 Gruppen (Read → Dissolve → Write, SQLite): 250.000 als Items 195 s und 6,3 GB Speicher, als Feature-Set 33 s und 160 MB; eine Million als Feature-Set 93 s und 220 MB.

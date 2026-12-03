@@ -60,6 +60,9 @@ builder.Services
         options.Scripts.CodeTimeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("Pipe:Scripts:CodeTimeoutSeconds", (int)options.Scripts.CodeTimeout.TotalSeconds));
         options.Scripts.CodeMemoryLimitBytes = builder.Configuration.GetValue("Pipe:Scripts:CodeMemoryLimitMegabytes", options.Scripts.CodeMemoryLimitBytes / 1024 / 1024) * 1024 * 1024;
         options.Scripts.ManyEvaluationsWarning = builder.Configuration.GetValue("Pipe:Scripts:ManyEvaluationsWarning", options.Scripts.ManyEvaluationsWarning);
+        // binaries of runs and the files of GIS feature sets (ADR 0047): memory up to the threshold, then the temp folder
+        options.TempPath = builder.Configuration["Pipe:TempPath"] is { Length: > 0 } tempPath ? tempPath : null;
+        options.BinaryMemoryThreshold = builder.Configuration.GetValue("Pipe:BinaryMemoryThreshold", options.BinaryMemoryThreshold);
         // audit log (ADR 0022): days kept, whole months
         options.AuditRetentionDays = builder.Configuration.GetValue("Pipe:AuditRetentionDays", options.AuditRetentionDays);
         // failure notifications (ADR 0017): default error workflow, and the address for links to failed runs
