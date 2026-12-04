@@ -120,7 +120,7 @@ So to copy fields with the Set node, write plain references. A reference to a fi
 
 **The Code node** with *All items* gets all items at once, converted into JavaScript objects; that takes memory and time on top (200,000 features: about a minute). Use *Each item* for logic per item, and *All items* for what needs all of them, such as counting or grouping.
 
-**Work inside the data source** where you can: a node that copies, updates or traces in the database moves no items through Pipe at all. The [gView GIS](../admin-guide/gview-gis.md) nodes have *Copy Feature Class*, *Write Features* with *Update where* and output fields in *Network Trace* for that, and [feature sets](../admin-guide/gview-gis.md#feature-sets) that take millions of features through Read Features, the spatial nodes and Write Features without making them items. For rows of a database there are [record sets](#record-sets).
+**Work inside the data source** where you can: a node that copies, updates or traces in the database moves no items through Pipe at all. The [gView GIS](../admin-guide/gview-gis.md) nodes have *Copy Feature Class*, *Write Features* with *Update where* and output fields in *Network Trace* for that, and [record sets of gView GIS](../admin-guide/gview-gis.md#record-sets) that take millions of features through Read Features, the spatial nodes and Write Features without making them items. Rows of a database take the same way as [record sets](#record-sets) of the SQL node.
 
 The execution history keeps only the first items of each node (see [Large runs](executions.md#large-runs)), so it costs little even for large runs.
 

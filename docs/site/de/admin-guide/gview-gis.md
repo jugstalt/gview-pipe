@@ -72,7 +72,7 @@ Die Featureclass von Read Features, Write Features, Feature Class und Copy Featu
 
 **Read Features** hat neben den Filtern diese Optionen:
 
-- *Output*: **Features**, **Distinct values** (ein Item je Kombination der *Fields*, ohne Geometrie, zum Beispiel eine Liste von Abgängen), **Count** (ein Item `{ featureClass, count }`) oder **Feature set (read on demand)** (ein Item, das für die Features steht, siehe [Feature-Sets](#feature-sets)).
+- *Output*: **Features**, **Distinct values** (ein Item je Kombination der *Fields*, ohne Geometrie, zum Beispiel eine Liste von Abgängen), **Count** (ein Item `{ featureClass, count }`), **Record set** (ein Item, das für die Features steht, jetzt in den Temp-Ordner des Laufs gelesen) oder **Record set (read on demand)** (dasselbe, gelesen von jedem Node, der es nimmt; siehe [Record-Sets](#record-sets)).
 - *Order by*: Felder mit `asc` oder `desc`, zum Beispiel `voltage desc, line_id`; *Offset* mit *Limit* liest seitenweise. Nicht jede Datenquelle sortiert oder überspringt: Shape-Dateien tun es nicht.
 - *Filter geometry* ist eine GeoJSON-Geometrie oder ein Feature, oder eine Bounding Box `[minx, miny, maxx, maxy]`.
 
@@ -85,7 +85,7 @@ Die Featureclass von Read Features, Write Features, Feature Class und Copy Featu
 
 ## Räumliche Operationen
 
-**Geometry** ändert jedes Item (Buffer, Parallelkurve, Glätten, Punkt bei Abstand, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Löcher entfernen, Fläche und Länge) oder zerlegt es in seine Teile, **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen, Polygonize), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Zerschneiden, Übernahme von Properties, Lage entlang einer Linie). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features, oder auf [Feature-Sets](#feature-sets).
+**Geometry** ändert jedes Item (Buffer, Parallelkurve, Glätten, Punkt bei Abstand, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Löcher entfernen, Fläche und Länge) oder zerlegt es in seine Teile, **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen, Polygonize), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Zerschneiden, Übernahme von Properties, Lage entlang einer Linie). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features, oder auf [Record-Sets](#record-sets).
 
 - Sie rechnen in den Koordinaten der Items. Buffer, Flächen, Längen und Abstände brauchen ein projiziertes Koordinatensystem in Metern: Items mit einem geographischen `srs` wie 4326 werden abgelehnt. Lies sie mit einem *Target SRS* wie 31256.
 - Items mit verschiedenem `srs` in einem Node sind ein Fehler; nichts wird still umgerechnet.
@@ -94,7 +94,7 @@ Die Featureclass von Read Features, Write Features, Feature Class und Copy Featu
 - *Offset curve* verschiebt eine Linie oder die Ringe eines Polygons zur Seite: Ein positiver *Distance* liegt links von der Richtung der Linie, ein negativer rechts. *Point at distance* liefert den Punkt in einem Abstand vom Anfang einer Linie oder bei einem Anteil ihrer Länge, auf Wunsch neben der Linie (*Side offset*, positiv links). *Smooth* schneidet die Ecken ab (Chaikin); jede Iteration verdoppelt die Stützpunkte.
 - *Polygonize* bildet je eingeschlossener Fläche ein Polygon; Linien, die nichts einschließen, ergeben kein Polygon.
 - *Split parts* macht ein Item je Teil: aus einem Polygon mit mehreren Teilen eines je Teil mit seinen Löchern, aus einer Linie mit mehreren Pfaden eines je Pfad, aus einem Multipoint eines je Punkt; die Properties gehen mit jedem Teil. *Min area* lässt kleinere Polygonteile weg (Splitter), *Property* nummeriert die Teile. *Remove holes* füllt Löcher, die kleiner als *Min area* sind, bei 0 alle.
-- Für eine Ebene, die in jedem Maßstab gut aussieht, etwa Wald aus den Benutzungsabschnitten eines Katasters: Read Features (Feature-Set) → Spatial Aggregate (Dissolve, Group by Nutzung) → Geometry (Split parts, Min area 1) → Geometry (Remove holes, etwa 500) → Geometry (Simplify, *Preserve topology*) → Write Features; für kleine Maßstäbe dasselbe mit größerer Toleranz und Min area in eine eigene Featureclass.
+- Für eine Ebene, die in jedem Maßstab gut aussieht, etwa Wald aus den Benutzungsabschnitten eines Katasters: Read Features (Record-Set) → Spatial Aggregate (Dissolve, Group by Nutzung) → Geometry (Split parts, Min area 1) → Geometry (Remove holes, etwa 500) → Geometry (Simplify, *Preserve topology*) → Write Features; für kleine Maßstäbe dasselbe mit größerer Toleranz und Min area in eine eigene Featureclass.
 - *Voronoi*-Zellen lassen sich auf eine *Clip geometry* zuschneiden, ein Polygon oder eine Bounding Box `[minx, miny, maxx, maxy]` im `srs` der Items.
 - *Cut* zerschneidet die Polygone oder Linien von `main` entlang der Linien von `overlay`, ein Item je Stück mit den Properties seines Hauptfeatures. *Locate along line* sucht zu jedem Punkt von `main` die nächste Linie von `overlay` und ergänzt `position` (Abstand vom Anfang der Linie), `fraction`, `offset` (positiv links der Linie) und `distance`, mit dem *Prefix*; der Punkt kann auf die Linie einrasten (*Point on the line*), und *Locate max distance* begrenzt die Suche.
 - 3D-Koordinaten (Z) werden nicht unterstützt: Items sind 2D.
@@ -162,29 +162,33 @@ Ein Item ist ein Feature:
 - Die Geometrie bleibt im Koordinatensystem der Quelle; `srs` ist dessen EPSG-Code (leer, wenn gView ihn nicht kennt). Anders als bei reinem GeoJSON wird nur dann nach WGS 84 umgerechnet, wenn *Target SRS* es verlangt.
 - Datumswerte werden ISO-Text, Binärfelder fallen weg.
 
-Pipe hält Items im Speicher. Als Items lies pro Lauf einige zehntausend Features, nicht Millionen; für mehr nimm Feature-Sets.
+Pipe hält Items im Speicher. Als Items lies pro Lauf einige zehntausend Features, nicht Millionen; für mehr nimm Record-Sets.
 
-## Feature-Sets
+## Record-Sets
 
-Ein **Feature-Set** ist ein Item, das für viele Features steht, damit Millionen davon nie zu Items werden: Read Features mit *Output* **Feature set (read on demand)** liefert
-
-```json
-{ "type": "FeatureSet", "source": "query", "featureClass": "parcel_uses", "srs": 31256, "query": { … } }
-```
-
-Gelesen wird dabei noch nichts. **Spatial Aggregate**, **Geometry**, **Spatial Join** (`main` und `overlay`) und **Write Features** nehmen statt Items auch ein Set und lesen seine Features einzeln, während sie laufen; kommt ein Set herein, geht ein Set hinaus, jetzt mit den Features in einer Datei des Laufs:
+Ein **[Record-Set](../user-guide/expressions.md#record-sets)** ist ein Item, das für viele Datensätze steht, damit Millionen davon nie zu Items werden. Read Features liefert eines mit *Output* **Record set (read on demand)**:
 
 ```json
-{ "type": "FeatureSet", "source": "file", "count": 14, "srs": 31256, "bbox": [-105211.4, 158032.9, 32115.0, 270114.6] }
+{ "type": "RecordSet", "source": "query", "provider": "gis", "query": { … }, "signature": "…", "fields": [ … ], "featureClass": "parcel_uses", "srs": 31256 }
 ```
 
-Ein Dissolve der Benutzungsabschnitte eines Katasters sieht so aus:
+Gelesen wird dabei noch nichts. **Spatial Aggregate**, **Geometry**, **Spatial Join** (`main` und `overlay`) und **Write Features** nehmen statt Items auch ein Set und lesen seine Features einzeln, während sie laufen, ebenso **Filter**, **If**, **Switch**, **Set** und **Limit**; kommt ein Set herein, geht ein Set hinaus, jetzt mit den Features in einer Datei des Laufs:
 
-`Read Features (Output Feature set)` → `Spatial Aggregate (Dissolve, Group by landuse)` → `Write Features (Insert)`
+```json
+{ "type": "RecordSet", "source": "file", "count": 14, "srs": 31256, "bbox": [-105211.4, 158032.9, 32115.0, 270114.6], "fields": [ … ], "preview": [ … ] }
+```
 
-- Jeder Node, der ein Set „read on demand“ bekommt, liest die Datenquelle neu: Zwei Nodes hinter einem Read Features lesen sie zweimal. Der Node **Feature Set** mit *Cache* liest sie einmal und hält die Features für den Lauf, *Keep in* **Memory** (bis 2 GB) oder **Temp folder**.
-- *To items* von Feature Set macht aus einem Set GeoJSON-Items, zum Beispiel für If, Set oder Code, oder mit *Limit* `100`, um die ersten Features im Editor anzusehen. *From items* macht aus Items ein Set.
+Jedes Feature ist der Datensatz `{ type: "Feature", id, properties, srs }`, die Geometrie liegt kompakt daneben (WKB, das Binärfeld `geometry`). Ein Ausdruck sieht das Feature wie bisher, zum Beispiel `{{ $json.properties.landuse }}`; `{{ $json.geometry }}` liefert die Geometrie als GeoJSON, `{{ $set.srs }}` das Set. Der Tab **Run** zeigt ein Set mit seiner Anzahl und seinen ersten Datensätzen.
+
+Ein Dissolve der Waldflächen eines Katasters sieht so aus:
+
+`Read Features (Output Record set (read on demand))` → `Filter (landuse is forest)` → `Spatial Aggregate (Dissolve)` → `Write Features (Insert)`
+
+- Jeder Node, der ein Set „read on demand“ bekommt, liest die Datenquelle neu: Zwei Nodes hinter einem Read Features lesen sie zweimal. *Output* **Record set** liest die Features einmal in den Temp-Ordner des Laufs, ebenso der Node **Record Set** mit *Cache* hinter einem beliebigen Set.
+- *To items* von Record Set macht aus einem Set GeoJSON-Items, zum Beispiel für Code oder mit *Limit* `100`, um die ersten Features im Editor anzusehen. *From items* mit dem Binärfeld `geometry` vom Typ `wkb` macht aus Items ein Set.
+- Die GIS-Nodes nehmen auch Sets anderer Nodes, zum Beispiel Zeilen des SQL-Nodes: Die Felder werden die Properties, die Geometrie ist ein Binärfeld vom Typ `wkb`.
 - Ein Eingang nimmt Items oder Sets, nicht beides. Mehrere Sets an einem Eingang werden nacheinander gelesen.
+- Workflows mit dem früheren Output *Feature set* und dem früheren Node **Feature Set** laufen weiter: Der Output ist jetzt *Record set (read on demand)*, und der Node, in der Palette ausgeblendet, tut, was Record Set tut.
 - **Dissolve** hält je Gruppe die Aggregate und die Geometrien in kompakter Form (WKB). Eine Gruppe wird vereinigt, wenn sie endet: ihre Geometrien so sortiert, dass Nachbarn zusammenkommen, in Blöcken zu 1.000 auf allen Prozessoren (*Threads*, Advanced), dann die Ergebnisse zu je 16. Grenzen, die Nachbarn exakt teilen, wie in einem Kataster, kosten fast nichts. Sind die *Group by*-Felder Felder der Featureclass, sortiert die Datenquelle die Features danach, und jede Gruppe wird geschrieben, sobald die nächste beginnt; dann ist nur die gerade gelesene Gruppe im Speicher (etwa 250 MB für 750.000 Grundstücke). Gruppen, die zusammen mehr als 512 MB halten, werden früher vereinigt. Die anderen Operationen von Spatial Aggregate brauchen alle Geometrien auf einmal, halten sie aber kompakt, nicht als GeoJSON.
 - Ausdrücke wie *Distance* `{{ $json.properties.width / 2 }}` von Geometry sehen jedes Feature als Item.
 - **Write Features** schreibt ein Set in Häppchen der *Batch size*. *Main* bekommt statt der geschriebenen Features ein Item `{ featureClass, mode, written, failed }`; mit *On error* **Skip item** bekommt *Error* ein Set der gescheiterten Features, jedes mit dem Grund in der Property `error`. Kommt das Set aus der Datenquelle, in die geschrieben wird, wird es erst in den Temp-Ordner des Laufs gelesen: Ein offener Cursor würde eine SQLite-Datei sperren, anderswo die Zeilen, die sich ändern.
@@ -192,4 +196,4 @@ Ein Dissolve der Benutzungsabschnitte eines Katasters sieht so aus:
 - Die Dateien eines Laufs werden gelöscht, wenn er endet; ist der Pipe-Dienst während eines Laufs beendet worden, beim nächsten Start. Sie liegen im Temp-Ordner des Systems oder in `Pipe:TempPath` und brauchen Platz für die Features aller laufenden Sets.
 - Ein Replay liest ein Set „read on demand“ neu aus der Datenquelle. Ein Set mit Datei gehört zu seinem Lauf: Replaye ab dem Node, der es erzeugt hat.
 
-Gemessen mit Polygonen zu 32 Stützpunkten in 10 Gruppen (Read → Dissolve → Write, SQLite): 250.000 als Items 195 s und 6,3 GB Speicher, als Feature-Set 33 s und 160 MB; eine Million als Feature-Set 93 s und 220 MB.
+Gemessen mit Polygonen zu 32 Stützpunkten in 10 Gruppen (Read → Dissolve → Write, SQLite): 250.000 als Items 195 s und 6,3 GB Speicher, als Record-Set 33 s und 160 MB; eine Million als Record-Set 93 s und 220 MB.

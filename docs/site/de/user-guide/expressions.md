@@ -120,7 +120,7 @@ Wer mit dem Set-Node Felder kopiert, schreibt also reine Verweise. Ein Verweis a
 
 **Der Code-Node** bekommt mit *All items* alle Items auf einmal, umgewandelt in JavaScript-Objekte; das kostet zusätzlich Speicher und Zeit (200 000 Features: etwa eine Minute). Nimm *Each item* für Logik pro Item und *All items* für das, was alle braucht, etwa Zählen oder Gruppieren.
 
-**Arbeite in der Datenquelle**, wo es geht: Ein Node, der in der Datenbank kopiert, ändert oder verfolgt, schiebt gar keine Items durch Pipe. Die Nodes von [gView GIS](../admin-guide/gview-gis.md) haben dafür *Copy Feature Class*, *Write Features* mit *Update where* und Ausgabefelder in *Network Trace*, dazu [Feature-Sets](../admin-guide/gview-gis.md#feature-sets), die Millionen Features durch Read Features, die räumlichen Nodes und Write Features bringen, ohne Items daraus zu machen. Für Zeilen einer Datenbank gibt es [Record-Sets](#record-sets).
+**Arbeite in der Datenquelle**, wo es geht: Ein Node, der in der Datenbank kopiert, ändert oder verfolgt, schiebt gar keine Items durch Pipe. Die Nodes von [gView GIS](../admin-guide/gview-gis.md) haben dafür *Copy Feature Class*, *Write Features* mit *Update where* und Ausgabefelder in *Network Trace*, dazu [Record-Sets von gView GIS](../admin-guide/gview-gis.md#record-sets), die Millionen Features durch Read Features, die räumlichen Nodes und Write Features bringen, ohne Items daraus zu machen. Zeilen einer Datenbank nehmen denselben Weg als [Record-Sets](#record-sets) des SQL-Nodes.
 
 Die Execution-Historie behält nur die ersten Items jedes Nodes (siehe [Große Läufe](executions.md#groe-laufe)), sie kostet also auch bei großen Läufen wenig.
 

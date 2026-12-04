@@ -6,7 +6,7 @@ An **execution** is one run of a workflow, started by the editor, a trigger or a
 
 The start page lists every run in progress, whatever started it (the editor, Cron, a webhook or a sub-workflow). Each entry shows the workflow, its current node and the latest output line. The top bar shows **n running**.
 
-Click a run to **watch** it in the editor, live. Nodes that tell how far they are, e.g. the GIS nodes over [feature sets](../admin-guide/gview-gis.md#feature-sets), show a bar at their bottom with the numbers and what they do just now: with a share when the total is known, else a running bar. In the editor you can also **stop** it. Runs started by a webhook continue even when the caller disconnects, so stopping is the way to end one early.
+Click a run to **watch** it in the editor, live. Nodes that tell how far they are, e.g. the GIS nodes over [record sets of gView GIS](../admin-guide/gview-gis.md#record-sets), show a bar at their bottom with the numbers and what they do just now: with a share when the total is known, else a running bar. In the editor you can also **stop** it. Runs started by a webhook continue even when the caller disconnects, so stopping is the way to end one early.
 
 !!! note
     The list shows runs of this app instance. A finished run stays visible for a minute.

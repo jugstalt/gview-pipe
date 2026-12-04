@@ -72,7 +72,7 @@ The feature class of Read Features, Write Features, Feature Class and Copy Featu
 
 **Read Features** has these options besides the filters:
 
-- *Output*: **Features**, **Distinct values** (one item per combination of the *Fields*, without geometry, e.g. a list of feeders), **Count** (one item `{ featureClass, count }`) or **Feature set (read on demand)** (one item that stands for the features, see [Feature sets](#feature-sets)).
+- *Output*: **Features**, **Distinct values** (one item per combination of the *Fields*, without geometry, e.g. a list of feeders), **Count** (one item `{ featureClass, count }`), **Record set** (one item that stands for the features, read now into the temp folder of the run) or **Record set (read on demand)** (the same, read by every node that takes it; see [Record sets](#record-sets)).
 - *Order by*: fields with `asc` or `desc`, e.g. `voltage desc, line_id`; *Offset* with *Limit* reads page by page. Not every data source sorts or skips: shape files don't.
 - *Filter geometry* is a GeoJSON geometry or feature, or a bounding box `[minx, miny, maxx, maxy]`.
 
@@ -85,7 +85,7 @@ The feature class of Read Features, Write Features, Feature Class and Copy Featu
 
 ## Spatial operations
 
-**Geometry** changes each item (buffer, offset curve, smooth, point at distance, centroid, hull, simplify, make valid, densify, remove holes, area and length) or splits it into its parts, **Spatial Aggregate** computes from all items together (dissolve by fields with aggregates, union, Voronoi, Delaunay, hulls, line merge, polygonize), and **Spatial Join** combines the items of its inputs `main` and `overlay` (intersect, clip, difference, cut, join of properties, locate along line). They need no data source: they work on the GeoJSON items, e.g. the output of Read Features, or on [feature sets](#feature-sets).
+**Geometry** changes each item (buffer, offset curve, smooth, point at distance, centroid, hull, simplify, make valid, densify, remove holes, area and length) or splits it into its parts, **Spatial Aggregate** computes from all items together (dissolve by fields with aggregates, union, Voronoi, Delaunay, hulls, line merge, polygonize), and **Spatial Join** combines the items of its inputs `main` and `overlay` (intersect, clip, difference, cut, join of properties, locate along line). They need no data source: they work on the GeoJSON items, e.g. the output of Read Features, or on [record sets](#record-sets).
 
 - They compute in the coordinates of the items. Buffers, areas, lengths and distances need a projected coordinate system in meters: items with a geographic `srs` such as 4326 are refused. Read them with a *Target SRS* such as 31256.
 - Items with different `srs` in one node are an error; nothing is projected silently.
@@ -94,7 +94,7 @@ The feature class of Read Features, Write Features, Feature Class and Copy Featu
 - *Offset curve* moves a line, or the rings of a polygon, to the side: a positive *Distance* is left of the direction of the line, a negative one right. *Point at distance* gives the point at a distance from the start of a line or at a fraction of its length, optionally beside the line (*Side offset*, positive left). *Smooth* cuts the corners (Chaikin); every iteration doubles the vertices.
 - *Polygonize* builds one polygon per area the lines enclose; lines that enclose nothing give no polygon.
 - *Split parts* makes one item per part: a polygon of several parts one per part with its holes, a line of several paths one per path, a multipoint one per point; the properties go with every part. *Min area* drops smaller polygon parts (slivers), *Property* numbers the parts. *Remove holes* fills holes smaller than *Min area*, or all with 0.
-- For a layer to show at every scale, e.g. forests from the land use of a cadastre: Read Features (feature set) → Spatial Aggregate (Dissolve, Group by landuse) → Geometry (Split parts, Min area 1) → Geometry (Remove holes, e.g. 500) → Geometry (Simplify, *Preserve topology*) → Write Features; for small scales the same with a larger tolerance and Min area into a feature class of its own.
+- For a layer to show at every scale, e.g. forests from the land use of a cadastre: Read Features (record set) → Spatial Aggregate (Dissolve, Group by landuse) → Geometry (Split parts, Min area 1) → Geometry (Remove holes, e.g. 500) → Geometry (Simplify, *Preserve topology*) → Write Features; for small scales the same with a larger tolerance and Min area into a feature class of its own.
 - *Voronoi* cells can be cut to a *Clip geometry*, a polygon or a bounding box `[minx, miny, maxx, maxy]` in the `srs` of the items.
 - *Cut* splits the polygons or lines of `main` along the lines of `overlay`, one item per piece with the properties of its main feature. *Locate along line* finds the nearest overlay line of each main point and adds `position` (distance from the start of the line), `fraction`, `offset` (positive left of the line) and `distance`, with the *Prefix*; the point can snap to the line (*Point on the line*), and *Locate max distance* limits the search.
 - 3D coordinates (Z) are not supported: items are 2D.
@@ -162,29 +162,33 @@ One item is one feature:
 - The geometry stays in the coordinate system of the source; `srs` is its EPSG code (empty when gView doesn't know it). Unlike plain GeoJSON it isn't converted to WGS 84 unless *Target SRS* asks for it.
 - Dates become ISO text; binary fields are left out.
 
-Pipe keeps items in memory. As items, read some ten thousand features per run, not millions; for more use feature sets.
+Pipe keeps items in memory. As items, read some ten thousand features per run, not millions; for more use record sets.
 
-## Feature sets
+## Record sets
 
-A **feature set** is one item that stands for many features, so that millions of them never become items: Read Features with *Output* **Feature set (read on demand)** gives
-
-```json
-{ "type": "FeatureSet", "source": "query", "featureClass": "parcel_uses", "srs": 31256, "query": { … } }
-```
-
-It reads nothing yet. **Spatial Aggregate**, **Geometry**, **Spatial Join** (`main` and `overlay`) and **Write Features** take a set instead of items and read its features one by one while they run; a set in gives a set out, now with the features in a file of the run:
+A **[record set](../user-guide/expressions.md#record-sets)** is one item that stands for many records, so that millions of them never become items. Read Features gives one with *Output* **Record set (read on demand)**:
 
 ```json
-{ "type": "FeatureSet", "source": "file", "count": 14, "srs": 31256, "bbox": [-105211.4, 158032.9, 32115.0, 270114.6] }
+{ "type": "RecordSet", "source": "query", "provider": "gis", "query": { … }, "signature": "…", "fields": [ … ], "featureClass": "parcel_uses", "srs": 31256 }
 ```
 
-A dissolve of the parcel uses of a cadastre looks like this:
+It reads nothing yet. **Spatial Aggregate**, **Geometry**, **Spatial Join** (`main` and `overlay`) and **Write Features** take a set instead of items and read its features one by one while they run, and so do **Filter**, **If**, **Switch**, **Set** and **Limit**; a set in gives a set out, now with the features in a file of the run:
 
-`Read Features (Output Feature set)` → `Spatial Aggregate (Dissolve, Group by landuse)` → `Write Features (Insert)`
+```json
+{ "type": "RecordSet", "source": "file", "count": 14, "srs": 31256, "bbox": [-105211.4, 158032.9, 32115.0, 270114.6], "fields": [ … ], "preview": [ … ] }
+```
 
-- Every node that takes a set read on demand reads the data source again: two nodes behind one Read Features read it twice. The node **Feature Set** with *Cache* reads it once and keeps the features for the run, *Keep in* **Memory** (up to 2 GB) or **Temp folder**.
-- *To items* of Feature Set turns a set into GeoJSON items, e.g. for If, Set or Code, or with *Limit* `100` to look at the first features in the editor. *From items* turns items into a set.
+Each feature is the record `{ type: "Feature", id, properties, srs }` with its geometry beside it in a compact form (WKB, the binary field `geometry`). An expression sees the feature as before, e.g. `{{ $json.properties.landuse }}`; `{{ $json.geometry }}` gives the geometry as GeoJSON, and `{{ $set.srs }}` the set. The **Run** tab shows a set with its count and its first records.
+
+A dissolve of the forests of a cadastre looks like this:
+
+`Read Features (Output Record set (read on demand))` → `Filter (landuse is forest)` → `Spatial Aggregate (Dissolve)` → `Write Features (Insert)`
+
+- Every node that takes a set read on demand reads the data source again: two nodes behind one Read Features read it twice. *Output* **Record set** reads the features once into the temp folder of the run, as does the node **Record Set** with *Cache* behind any set.
+- *To items* of Record Set turns a set into GeoJSON items, e.g. for Code or with *Limit* `100` to look at the first features in the editor. *From items* with the binary field `geometry` of type `wkb` turns items into a set.
+- The GIS nodes also take sets of other nodes, e.g. rows of the SQL node: the fields become the properties, the geometry is a binary field of type `wkb`.
 - A port takes items or sets, not both. Several sets on one port are read one after the other.
+- Workflows with the former *Feature set* output and the former **Feature Set** node keep running: the output is now *Record set (read on demand)*, and the node, hidden in the palette, does what Record Set does.
 - **Dissolve** keeps per group the aggregates and the geometries in a compact form (WKB). A group is united when it ends: its geometries sorted so that neighbours come together, in blocks of 1,000 on all processors (*Threads*, Advanced), then the results 16 at a time. Borders that neighbours share exactly, as in a cadastre, cost almost nothing. If the *Group by* fields are fields of the feature class, the data source sorts the features by them, and every group is written out as soon as the next one starts; then only the group being read is in memory (about 250 MB for 750,000 parcels). Groups that together hold more than 512 MB are united early. The other operations of Spatial Aggregate need all geometries at once, but hold them compactly, not as GeoJSON.
 - Expressions such as *Distance* `{{ $json.properties.width / 2 }}` of Geometry see each feature as an item.
 - **Write Features** writes a set in chunks of the *Batch size*. *Main* gets one item `{ featureClass, mode, written, failed }` instead of the written features; with *On error* **Skip item**, *Error* gets a set of the features that failed, each with the reason in the property `error`. If the set comes from the data source it writes to, it is first read into the temp folder of the run: an open cursor would lock a SQLite file, or the rows being changed elsewhere.
@@ -192,4 +196,4 @@ A dissolve of the parcel uses of a cadastre looks like this:
 - The files of a run are deleted when it ends; if the Pipe service stopped during a run, at its next start. They lie in the temp folder of the system or in `Pipe:TempPath` and need room for the features of all running sets.
 - A replay reads a set read on demand from the data source again. A set with a file belongs to its run: replay from the node that made it.
 
-Measured with polygons of 32 vertices in 10 groups (Read → Dissolve → Write, SQLite): 250,000 as items 195 s and 6.3 GB of memory, as feature set 33 s and 160 MB; one million as feature set 93 s and 220 MB.
+Measured with polygons of 32 vertices in 10 groups (Read → Dissolve → Write, SQLite): 250,000 as items 195 s and 6.3 GB of memory, as record set 33 s and 160 MB; one million as record set 93 s and 220 MB.
