@@ -124,56 +124,69 @@ public sealed class PipePluginCatalog
 
             foreach (var type in GetLoadableTypes(assembly, warnings))
             {
-                if (!type.IsClass || type.IsAbstract)
+                try
                 {
-                    continue;
+                    AddType(type, source);
                 }
-
-                if (type.GetCustomAttribute<PipeNodeAttribute>() is { } nodeAttribute)
+                catch (Exception ex) when (ex is FileNotFoundException or FileLoadException or TypeLoadException or BadImageFormatException)
                 {
-                    if (!typeof(IPipeNode).IsAssignableFrom(type))
-                    {
-                        warnings.Add($"{type.FullName} has [PipeNode] but does not implement IPipeNode; skipped");
-                    }
-                    else if (nodes.TryGetValue(nodeAttribute.Id, out var existing))
-                    {
-                        warnings.Add($"Node id {nodeAttribute.Id} of {type.FullName} is already used by {existing.NodeType.FullName}; skipped");
-                    }
-                    else
-                    {
-                        nodes[nodeAttribute.Id] = CreateNodeDescriptor(type, nodeAttribute, source, warnings);
-                    }
+                    // a plugin whose dependencies the host can't provide must not stop the host
+                    warnings.Add($"Can't read {type.FullName} of {source}: {ex.Message}; skipped");
                 }
+            }
+        }
 
-                if (type.GetCustomAttribute<PipeCredentialTypeAttribute>() is { } credentialAttribute)
+        void AddType(Type type, string source)
+        {
+            if (!type.IsClass || type.IsAbstract)
+            {
+                return;
+            }
+
+            if (type.GetCustomAttribute<PipeNodeAttribute>() is { } nodeAttribute)
+            {
+                if (!typeof(IPipeNode).IsAssignableFrom(type))
                 {
-                    if (credentialTypes.TryGetValue(credentialAttribute.Id, out var existing))
-                    {
-                        warnings.Add($"Credential type id {credentialAttribute.Id} of {type.FullName} is already used by {existing.DataType.FullName}; skipped");
-                    }
-                    else
-                    {
-                        credentialTypes[credentialAttribute.Id] = new PipeCredentialTypeDescriptor
-                        {
-                            Id = credentialAttribute.Id,
-                            Name = credentialAttribute.Name,
-                            Description = credentialAttribute.Description,
-                            DataType = type,
-                            Source = source
-                        };
-                    }
+                    warnings.Add($"{type.FullName} has [PipeNode] but does not implement IPipeNode; skipped");
                 }
-
-                if (typeof(IPipePluginStartup).IsAssignableFrom(type))
+                else if (nodes.TryGetValue(nodeAttribute.Id, out var existing))
                 {
-                    try
+                    warnings.Add($"Node id {nodeAttribute.Id} of {type.FullName} is already used by {existing.NodeType.FullName}; skipped");
+                }
+                else
+                {
+                    nodes[nodeAttribute.Id] = CreateNodeDescriptor(type, nodeAttribute, source, warnings);
+                }
+            }
+
+            if (type.GetCustomAttribute<PipeCredentialTypeAttribute>() is { } credentialAttribute)
+            {
+                if (credentialTypes.TryGetValue(credentialAttribute.Id, out var existing))
+                {
+                    warnings.Add($"Credential type id {credentialAttribute.Id} of {type.FullName} is already used by {existing.DataType.FullName}; skipped");
+                }
+                else
+                {
+                    credentialTypes[credentialAttribute.Id] = new PipeCredentialTypeDescriptor
                     {
-                        startups.Add((IPipePluginStartup)Activator.CreateInstance(type)!);
-                    }
-                    catch (Exception ex)
-                    {
-                        warnings.Add($"Can't create plugin startup {type.FullName}: {ex.Message}");
-                    }
+                        Id = credentialAttribute.Id,
+                        Name = credentialAttribute.Name,
+                        Description = credentialAttribute.Description,
+                        DataType = type,
+                        Source = source
+                    };
+                }
+            }
+
+            if (typeof(IPipePluginStartup).IsAssignableFrom(type))
+            {
+                try
+                {
+                    startups.Add((IPipePluginStartup)Activator.CreateInstance(type)!);
+                }
+                catch (Exception ex)
+                {
+                    warnings.Add($"Can't create plugin startup {type.FullName}: {ex.Message}");
                 }
             }
         }

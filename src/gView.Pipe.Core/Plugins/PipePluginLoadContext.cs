@@ -33,7 +33,11 @@ internal sealed class PipePluginLoadContext : AssemblyLoadContext
     {
         if (IsShared(assemblyName))
         {
-            return null;
+            // the host's version, also when the plugin was built against a newer one: the default context binds
+            // only equal or higher versions and would fail, while within a line the contracts are only added (ADR 0044)
+            return assemblyName.Name is { } name && HostAssemblies.ContainsKey(name)
+                ? Default.LoadFromAssemblyName(new AssemblyName(name))
+                : null;
         }
 
         var path = _resolver.ResolveAssemblyToPath(assemblyName) ?? NextToMainAssembly(assemblyName);

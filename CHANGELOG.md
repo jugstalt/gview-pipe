@@ -46,6 +46,7 @@ The first release, 0.1.0. Until it is tagged, everything below is part of it.
 
 **Plugins**
 - Plugin SDK `gView.Pipe.Abstraction`, external plugins from a folder, each in its own load context (ADR 0003).
+- Plugins from other installations, e.g. gView GIS (`Pipe:ExternalPlugins`), checked against the line of `gView.Pipe.Abstraction` (ADR 0044). A plugin built against a newer version of the line gets the contracts of the host and a warning; a type the host can't read is skipped with a warning instead of stopping the host.
 - Database plugin: SQL Server, PostgreSQL and SQLite, values only as parameters.
 - Scripts plugin: Run Script, Run Scripts Folder and Run Scripts Repo for `.bat`, `.cmd`, `.ps1`, `.py` and `.sh`, from released folders or Git servers (ADR 0011).
 - Office plugin: the Excel format (.xlsx) for Extract from File and Convert to File.
