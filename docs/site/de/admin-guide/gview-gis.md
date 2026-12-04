@@ -1,6 +1,6 @@
 # gView-GIS-Plugin
 
-Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features**, **Feature Class** und **Copy Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join**, die Nodes **Geometry Fields**, **Validate Geometry** und **Check Topology**, den Node **Network Trace**, die Nodes **Render Map** und **Seed Tile Cache** für einen gView Server und die Credential-Typen **gView Datasource**, **gView Network** und **gView Server**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien, gView-Feature-Datenbanken, GML, WFS, KML und DXF. Ein Feature wandert als GeoJSON-Item.
+Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features**, **Feature Class** und **Copy Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join**, die Nodes **Geometry Fields**, **Validate Geometry** und **Check Topology**, den Node **Network Trace**, den Node **Raster Value** für Höhen und andere Rasterwerte, die Nodes **Render Map** und **Seed Tile Cache** für einen gView Server und die Credential-Typen **gView Datasource**, **gView Network**, **Raster** und **gView Server**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien, gView-Feature-Datenbanken, GML, WFS, KML und DXF. Ein Feature wandert als GeoJSON-Item.
 
 Das Plugin gehört zu gView GIS, nicht zum Pipe-Download. Es benutzt die gView-Assemblies neben sich, deshalb muss gView GIS auf derselben Maschine installiert sein.
 
@@ -319,6 +319,57 @@ Die Operation **Feeders of the input items** macht dasselbe, die Quellen sind ab
 Die Operation **Trace from the input items** macht je Eingangs-Item einen Trace von seinem *Node*, zum Beispiel `CableBox#{{ $json.id }}`, und ergänzt jedes Item um `start`. Mit einer Ebene hält er an den Quellen der Ebene. Items, deren Knoten nicht im Netz ist, werden mit einer Warnung im Log übersprungen.
 
 *Block*, *Unblock*, *Disable*, *Filter*, *Weight* und *Max cost* ändern die Suche wie in gView: *Disable* `Line#4576` schaltet zum Beispiel eine Leitung für diesen Lauf ab. Hat das Ergebnis mehr als *Max items* Items (Standard 100.000), schlägt der Node fehl, statt abzuschneiden: Teile den Lauf mit *Feeders of the input items* oder erhöhe die Grenze.
+
+## Rasterwerte und Höhen
+
+**Raster Value** liest für jedes Feature ein Raster: die Geländehöhe eines Schachts, das Höhenprofil einer geplanten Leitung, den Anteil versiegelter Fläche eines Grundstücks aus einem Bodenbedeckungsraster. Die Raster werden mit RasterNet gelesen, wie gView sie liest: GeoTIFF (auch Cloud Optimized GeoTIFF über HTTP), ArcInfo-Binär- und ASCII-Grids, ESRI `.hdr`, XYZ, SRTM `.hgt` und Bilder mit World-File.
+
+Lege ein Credential vom Typ **Raster** an:
+
+| Feld | Beispiel |
+|---|---|
+| *Path* | eine Datei `D:\data\dem.tif`, ein Ordner mit Kacheln `D:\data\dem` oder die URL eines Cloud Optimized GeoTIFF |
+| *Pattern* | bei einem Ordner: die Dateien, die Kacheln sind, mit Unterordnern, Standard `*.tif`, zum Beispiel `*.asc` |
+| *Srs* | der EPSG-Code eines Rasters, das seinen nicht selbst angibt (keine GeoTIFF-Keys, keine `.prj`), zum Beispiel `31256` |
+| *Band* | das Band, ab 1; Standard 1 |
+| *No data* | der Wert von Zellen ohne Daten, wenn die Datei ihn nicht angibt, zum Beispiel `-9999` |
+
+Ein **Ordner mit Kacheln**, zum Beispiel ein Geländemodell in Kacheln zu 1 km × 1 km, ist für den Node ein Raster. Die Köpfe der Kacheln werden einmal gelesen und im Speicher gehalten, erneut nur für Dateien, deren Größe oder Zeit sich geändert hat. Ein Punkt wird aus der Kachel gelesen, in die er fällt; an der Naht zwischen zwei Kacheln nimmt die Interpolation die Zellen des Nachbarn. Die Kacheln müssen srs und Zellgröße teilen: Eine Kachel, die das nicht tut oder nicht gelesen werden kann, bleibt mit einer Warnung im Log, die sie nennt, außen vor.
+
+Mit *Source* **File** ist das Raster stattdessen ein Anhang des Eingangs-Items (*Attachment*, Standard `data`), zum Beispiel ein mit einem Formular hochgeladenes GeoTIFF; *File SRS*, *Band* und *No data* (Advanced) sind die des Credentials.
+
+*Operation*:
+
+- **Value at point** (Standard): der Wert unter jedem Punkt in *Property* (Standard `value`), zum Beispiel `height`. Ein Multipoint bekommt ein Array, eine Linie oder ein Polygon den Wert an seinem Point on surface.
+- **Line profile**: Die Linie wird alle *Step* (in Einheiten des srs der Items, Standard die Zellgröße des Rasters) und an ihren Stützpunkten abgetastet. *Property* bekommt ein Objekt:
+
+    ```json
+    "height": { "min": 410.1, "max": 411.4, "mean": 410.7, "start": 410.6, "end": 410.1, "ascent": 0.8, "descent": 1.3 }
+    ```
+
+    `ascent` und `descent` sind die Summen der Anstiege und Gefälle von Abtastpunkt zu Abtastpunkt. *Profile* ergänzt die Abtastpunkte: **Array** legt `profile: [[distance, value], …]` ins Objekt, zum Beispiel für ein Diagramm in einem Bericht; **Items** gibt statt der Linie ein Punkt-Item je Abtastpunkt mit `distance` und dem Wert, zum Beispiel um mit Sort und Limit die tiefsten Punkte zu finden. Ein Profil braucht ein projiziertes srs.
+- **Zonal statistics**: für jedes Polygon die Zellen, deren Mittelpunkt darin liegt (ohne Löcher): `count`, `min`, `max`, `mean`, `sum` und `nodata` (Zellen ohne Wert). *Classes* ergänzt Anzahl und Anteil je Wert, für Bodenbedeckung und andere Klassenraster:
+
+    ```json
+    "cover": { "count": 16, "min": 1, "max": 2, "mean": 1.25, "sum": 20, "nodata": 0,
+               "classes": { "1": { "count": 12, "share": 0.75 }, "2": { "count": 4, "share": 0.25 } } }
+    ```
+
+    *Max cells* (Advanced, Standard 10.000.000 je Polygon) schlägt vor dem Lesen fehl, damit ein Polygon über ein ganzes Land kein landesweites Geländemodell liest.
+
+*Interpolation* ist **Bilinear** (Standard: zwischen den vier nächsten Zellmittelpunkten, richtig für Höhen) oder **Nearest** (die Zelle unter dem Punkt, wie Identify in gView; richtig für Klassenraster). Zonal statistics zählt immer ganze Zellen.
+
+- No data ergibt `null`, nie die No-data-Zahl; am Rand der Daten gewichtet die bilineare Interpolation nur die Zellen mit Wert.
+- Ein Punkt außerhalb des Rasters ergibt ebenfalls `null`; das Item fällt nicht weg, und das Log zählt solche Punkte.
+- Items in einem anderen srs als das Raster werden Punkt für Punkt ins srs des Rasters projiziert; die Geometrie der Items ändert sich nicht.
+- Items und Record-Sets: Der Node arbeitet Feature für Feature und hält nur die gelesenen Zellen im Speicher.
+- Raster Value legt Linien nicht als Z-Koordinaten aufs Gelände: Items sind 2D. Das Profil gibt die Höhen.
+
+Rezepte:
+
+- Höhen von Schächten: `Read Features (Schächte)` → `Raster Value (Geländemodell, Property height)` → `Write Features (Update, Feld HOEHE aus height)`.
+- Profil einer geplanten Leitung: `Raster Value (Line profile, Step 1, Profile Array)` → ein Bericht oder eine Mail mit `height.min`, `height.max` und dem Profil als Diagramm.
+- Versiegelte Fläche je Grundstück: `Read Features (Grundstücke)` → `Raster Value (Bodenbedeckung, Zonal statistics, Property cover, Classes)` → `Write Features`. Der Anteil der Klasse 1 ist `cover.classes["1"].share`; ein Grundstück ohne solche Zellen hat dafür keinen Eintrag.
 
 ## Karten und Tile-Caches
 

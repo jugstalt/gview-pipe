@@ -1,6 +1,6 @@
 # gView GIS plugin
 
-The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features**, **Feature Class** and **Copy Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, the nodes **Geometry Fields**, **Validate Geometry** and **Check Topology**, the node **Network Trace**, the nodes **Render Map** and **Seed Tile Cache** for a gView Server, and the credential types **gView Datasource**, **gView Network** and **gView Server**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files, gView feature databases, GML, WFS, KML and DXF. A feature travels as a GeoJSON item.
+The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features**, **Feature Class** and **Copy Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, the nodes **Geometry Fields**, **Validate Geometry** and **Check Topology**, the node **Network Trace**, the node **Raster Value** for heights and other raster values, the nodes **Render Map** and **Seed Tile Cache** for a gView Server, and the credential types **gView Datasource**, **gView Network**, **Raster** and **gView Server**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files, gView feature databases, GML, WFS, KML and DXF. A feature travels as a GeoJSON item.
 
 The plugin is part of gView GIS, not of the Pipe download. It uses the gView assemblies next to it, so gView GIS has to be installed on the same machine.
 
@@ -319,6 +319,57 @@ Operation **Feeders of the input items** does the same, but the sources are the 
 Operation **Trace from the input items** runs one trace per input item from its *Node*, e.g. `CableBox#{{ $json.id }}`, and adds `start` to each item. With a tier it stops at the sources of the tier. Items whose node is not in the network are skipped with a warning in the log.
 
 *Block*, *Unblock*, *Disable*, *Filter*, *Weight* and *Max cost* change the search as in gView: e.g. *Disable* `Line#4576` switches a line off for this run. The node fails if the result has more than *Max items* (default 100,000) items, instead of cutting it: split the run with *Feeders of the input items* or raise the limit.
+
+## Raster values and heights
+
+**Raster Value** reads a raster for each feature: the terrain height of a shaft, the height profile of a planned pipe, the share of sealed ground in a parcel from a land cover raster. The rasters are read with RasterNet, as gView reads them: GeoTIFF (also Cloud Optimized GeoTIFF over HTTP), ArcInfo binary and ASCII grids, ESRI `.hdr`, XYZ, SRTM `.hgt` and images with a world file.
+
+Create a credential of the type **Raster**:
+
+| Field | Example |
+|---|---|
+| *Path* | a file `D:\data\dem.tif`, a folder of tiles `D:\data\dem`, or the URL of a Cloud Optimized GeoTIFF |
+| *Pattern* | for a folder: the files that are tiles, subfolders included, default `*.tif`, e.g. `*.asc` |
+| *Srs* | the EPSG code of a raster that doesn't say its own (no GeoTIFF keys, no `.prj`), e.g. `31256` |
+| *Band* | the band, from 1; default 1 |
+| *No data* | the value of cells without data when the file doesn't declare it, e.g. `-9999` |
+
+A **folder of tiles**, e.g. a DEM in 1 km × 1 km tiles, is one raster to the node. The headers of the tiles are read once and kept in memory, again only for files whose size or time changed. A point is read from the tile it falls in; at the seam between two tiles the interpolation takes the cells of the neighbour. The tiles must share srs and cell size: a tile that doesn't, or one that can't be read, is left out with a warning in the log that names it.
+
+With *Source* **File** the raster is an attachment of the input item instead (*Attachment*, default `data`), e.g. a GeoTIFF uploaded with a form; *File SRS*, *Band* and *No data* (Advanced) are those of the credential.
+
+*Operation*:
+
+- **Value at point** (default): the value under each point into *Property* (default `value`), e.g. `height`. A multipoint gets an array; a line or polygon the value at its point on surface.
+- **Line profile**: the line is sampled every *Step* (in units of the items' srs, default the cell size of the raster) and at its vertices. *Property* gets an object:
+
+    ```json
+    "height": { "min": 410.1, "max": 411.4, "mean": 410.7, "start": 410.6, "end": 410.1, "ascent": 0.8, "descent": 1.3 }
+    ```
+
+    `ascent` and `descent` are the sums of the rises and falls from sample to sample. *Profile* adds the samples: **Array** puts `profile: [[distance, value], …]` into the object, e.g. for a chart in a report; **Items** gives one point item per sample instead of the line, with `distance` and the value, e.g. to find the lowest points with Sort and Limit. A profile needs a projected srs.
+- **Zonal statistics**: for each polygon the cells whose centre lies inside (holes left out): `count`, `min`, `max`, `mean`, `sum` and `nodata` (cells without a value). *Classes* adds count and share per value, for land cover and other class rasters:
+
+    ```json
+    "cover": { "count": 16, "min": 1, "max": 2, "mean": 1.25, "sum": 20, "nodata": 0,
+               "classes": { "1": { "count": 12, "share": 0.75 }, "2": { "count": 4, "share": 0.25 } } }
+    ```
+
+    *Max cells* (Advanced, default 10,000,000 per polygon) fails before reading, so a polygon over a whole country doesn't read a national DEM.
+
+*Interpolation* is **Bilinear** (default: between the four nearest cell centres, right for heights) or **Nearest** (the cell under the point, as gView's Identify; right for class rasters). Zonal statistics always counts whole cells.
+
+- No data gives `null`, never the no-data number; at the edge of the data, bilinear interpolation weights only the cells that have a value.
+- A point outside the raster gives `null` too; the item isn't dropped, and the log counts such points.
+- Items in another srs than the raster are projected into the raster's srs point by point; the geometry of the items doesn't change.
+- Items and record sets: the node works feature by feature and keeps only the cells read in memory.
+- Raster Value doesn't drape lines onto the terrain as Z coordinates: items are 2D. The profile gives the heights.
+
+Recipes:
+
+- Heights of shafts: `Read Features (shafts)` → `Raster Value (DEM, Property height)` → `Write Features (Update, field HEIGHT from height)`.
+- Profile of a planned pipe: `Raster Value (Line profile, Step 1, Profile Array)` → a report or a mail with `height.min`, `height.max` and the profile as a chart.
+- Sealed ground per parcel: `Read Features (parcels)` → `Raster Value (land cover, Zonal statistics, Property cover, Classes)` → `Write Features`. The share of class 1 is `cover.classes["1"].share`; a parcel without such cells has no entry for it.
 
 ## Maps and tile caches
 
