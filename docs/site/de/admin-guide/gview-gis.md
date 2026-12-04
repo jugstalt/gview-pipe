@@ -30,6 +30,10 @@ Lege ein Credential vom Typ **gView Datasource** an: die Art der Datenquelle und
 | Shape-Dateien | der Ordner, z. B. `D:\data\shapes` |
 | GeoPackage | die Datei, z. B. `D:\data\gis.gpkg` |
 | gView FDB (SQLite) | `Data Source=D:\data\grid.fdb;dsname=grid` |
+| GeoJSON | die Datei oder eine URL, z. B. `D:\data\stops.geojson`; nur lesen, immer EPSG:4326, alle Felder Text |
+| GML | eine GML-Datei mit ihrem Schema (`.xsd`) daneben, z. B. `D:\data\parcels.gml`, oder ein Ordner davon |
+
+Für Dateien, die während eines Laufs ankommen, etwa per Mail, braucht es kein Credential: siehe [Dateien als Quelle und Ziel](#dateien-als-quelle-und-ziel).
 
 Der Connection String ist ein geheimes Feld: Er kann aus einer Secret-Quelle kommen (siehe [Secrets](secrets.md)).
 
@@ -55,6 +59,7 @@ Einzelheiten der neuen Featureclass bestimmt das Ziel: eigene ID- und Geometries
 - *Where* und *Spatial filter* wählen die Features zum Kopieren, wie bei Read Features. *Additional fields* und *Exclude fields* ändern das Schema des Ziels wie bei Feature Class.
 - Die Geometrien werden ins Koordinatensystem des Ziels projiziert (*Target SRS*, sonst das der Quelle).
 - Quelle und Ziel dürfen nicht dieselbe Featureclass derselben Datenquelle sein.
+- Quelle und Ziel können Dateien an den Items sein, zum Beispiel um ein gezipptes Shapefile in ein GeoPackage umzuwandeln; siehe [Dateien als Quelle und Ziel](#dateien-als-quelle-und-ziel).
 
 ## Räumlicher Index von gView-Feature-Datenbanken
 
@@ -84,6 +89,36 @@ Die Featureclass von Read Features, Write Features, Feature Class und Copy Featu
 - Der Modus **Update where** braucht keine Items: Er setzt feste *Values* (Feld → Wert, zum Beispiel `SOURCE_CLASS` → `999`) auf jedes Feature der *Where*-Klausel (zum Beispiel `SOURCE_CLASS IS NULL`; leer: alle Features). Er läuft in gView in Batches und gibt ein Item mit `updated` aus, der Anzahl der Features. Nimm ihn für einen Standardwert, bevor ein Workflow die berechneten Werte schreibt, zum Beispiel für Leitungen, die kein Abzweig erreicht (siehe [Netzwerk-Trace](#netzwerk-trace)).
 
 Um eine Featureclass **mit einer anderen abzugleichen**, liest du beide (bei vielen Features als Record-Sets, im selben Koordinatensystem) in [Compare Datasets](../user-guide/data.md#compare-datasets): das Ziel in *Old*, die Quelle in *New*, zugeordnet über einen Schlüssel wie `line_id`. Dann schreibst du Added mit **Insert**, Changed mit **Update** und Deleted mit **Delete**. Für das Update setzt du *Key field* auf diesen Schlüssel, nicht auf die Objekt-ID: Geänderte Features kommen aus der Quelle und tragen deren Objekt-IDs. Gelöschte Features kommen aus dem Ziel, deshalb findet Delete sie über ihre Objekt-ID.
+
+## Dateien als Quelle und Ziel
+
+Read Features, Write Features und Copy Feature Class arbeiten auch mit **Dateien, die mit den Items reisen**, zum Beispiel einem gezippten Shapefile aus dem [Email Trigger](../user-guide/triggers.md#email-trigger), einem GeoPackage von SFTP oder einem Upload im Portal. Es braucht keinen Ordner auf dem Server und kein Credential.
+
+- **Source File** (Read Features, Copy Feature Class) liest den Anhang *Attachment* (Vorgabe `data`) jedes Eingangs-Items, einen nach dem anderen. *Feature class* darf leer bleiben, wenn die Datei eine Featureclass hat; bei mehreren nennt der Fehler sie. Copy macht eine Kopie je Eingangs-Item.
+- **Target File** (Write Features, Copy Feature Class) macht eine **neue Datei** und hängt sie als `data` an das Ausgangs-Item, unter *File name* (zum Beispiel `stops.gpkg`, Ausdrücke erlaubt); leer nimmt die Featureclass als GeoPackage. Write Features gibt ein Item `{ featureClass, written, failed, fileName }` aus, Copy sein übliches Item mit `fileName`. Eine neue Datei beginnt leer: Write Features schreibt sie mit **Insert**, Copy mit **Create** oder **Replace**.
+- Write Features legt die Featureclass der neuen Datei aus den Items an: den Geometrietyp der Geometrien (Punkte und Multipunkte werden Multipunkte, andere Mischungen sind ein Fehler: trenne sie vorher, zum Beispiel mit Switch auf `$json.geometry.type`), das `srs` der Items (oder *Item SRS*) und ein Feld je Property. Bei einem Record-Set bleiben die Text- und Datumsfelder des Sets; die übrigen Typen werden aus den ersten 1.000 Features geraten: ganze Zahlen als Integer oder Big Integer, andere Zahlen als Double, `true`/`false` als Boolean, der Rest als Text mit der längsten gesehenen Länge. *Schema* (Advanced) nimmt ein Schema, wie Describe von Feature Class es liefert, und gewinnt über das Raten, zum Beispiel um einen Code `007` als Text zu behalten. Copy nimmt das Schema seiner Quelle.
+
+Das Format kommt aus der Endung des Dateinamens oder aus *Format* (Advanced):
+
+| Endung | Format | Lesen | Schreiben |
+|---|---|---|---|
+| `.gpkg` | GeoPackage | ja | ja |
+| `.fdb` | gView FDB (SQLite) | ja | ja |
+| `.zip` mit `.shp` | Shape-Dateien, jede `.shp` eine Featureclass | ja | ja, als ZIP mit `.shp`, `.shx`, `.dbf` |
+| `.geojson`, `.json` | GeoJSON (EPSG:4326, alle Felder Text) | ja | nein: Die Items sind schon GeoJSON, nimm Convert to File |
+| `.gml`, `.xml` | GML mit seiner `.xsd` | ja, in einem ZIP mit der `.xsd` | ja, als ZIP mit `.gml` und `.xsd` |
+
+Ein ZIP wird zuerst entpackt: Mit `.shp`-Dateien ist es ein Shape-Ordner, mit genau einer `.gpkg`, `.fdb`, `.geojson` oder `.gml` ist es diese Datei. Einträge außerhalb des Archivs (`..`, absolute Pfade) werden abgewiesen, ebenso ein Archiv, das mehr als 4 GB oder 10.000 Einträge ergibt.
+
+Das Plugin schreibt die Dateien in einen eigenen Ordner im Temp-Ordner des Systems, `gview-pipe-gis/<execution>/<guid>`, und löscht ihn, wenn der Node endet, auch wenn er scheitert; Ordner, die älter als einen Tag sind, löscht es beim Start. *Output* **Record set (read on demand)** gibt es für eine Datei nicht, weil sie weg ist, wenn der Node endet; **Record set** liest sie sofort.
+
+Eine **Formatumwandlung** braucht gar keine Datenquelle, zum Beispiel ein GeoJSON aus einer API in ein GeoPackage:
+
+1. **Read File** (oder HTTP Request) mit dem GeoJSON als Anhang `data`.
+2. **Copy Feature Class**: *Source* File, *Target* File, *Target file name* `stops.gpkg`.
+3. **Write File** (oder Send Email, SFTP) mit dem Anhang `data`.
+
+Das GeoJSON-Dataset von gView hat nur Textfelder, und Copy nimmt das Schema seiner Quelle. Um Zahlen zu behalten, nimm die Features als Items aus dem JSON selbst (zum Beispiel HTTP Request und Split Out auf `features`) und schreibe sie mit Write Features (*Target* File), das die Typen aus den Werten rät.
 
 ## Räumliche Operationen
 

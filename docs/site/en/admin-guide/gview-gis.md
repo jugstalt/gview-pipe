@@ -30,6 +30,10 @@ Create a credential of the type **gView Datasource**: the type of the data sourc
 | Shape files | the folder, e.g. `D:\data\shapes` |
 | GeoPackage | the file, e.g. `D:\data\gis.gpkg` |
 | gView FDB (SQLite) | `Data Source=D:\data\grid.fdb;dsname=grid` |
+| GeoJSON | the file or a URL, e.g. `D:\data\stops.geojson`; read only, always EPSG:4326, all fields text |
+| GML | a GML file with its schema (`.xsd`) next to it, e.g. `D:\data\parcels.gml`, or a folder of them |
+
+For files that arrive during a run, e.g. by mail, no credential is needed: see [Files as source and target](#files-as-source-and-target).
 
 The connection string is a secret field: it can come from a secret source (see [Secrets](secrets.md)).
 
@@ -55,6 +59,7 @@ The target decides details of the new feature class: its own id and geometry col
 - *Where* and *Spatial filter* select the features to copy, as in Read Features. *Additional fields* and *Exclude fields* change the schema of the target as in Feature Class.
 - The geometries are projected into the coordinate system of the target (*Target SRS*, else that of the source).
 - Source and target must not be the same feature class of the same data source.
+- Source and target can be files attached to the items, e.g. to turn a zipped shape file into a GeoPackage; see [Files as source and target](#files-as-source-and-target).
 
 ## Spatial index of gView feature databases
 
@@ -84,6 +89,36 @@ The feature class of Read Features, Write Features, Feature Class and Copy Featu
 - Mode **Update where** needs no items: it sets fixed *Values* (field → value, e.g. `SOURCE_CLASS` → `999`) on every feature of the *Where* clause (e.g. `SOURCE_CLASS IS NULL`; empty: all features). It runs inside gView in batches and outputs one item with `updated`, the number of features. Use it for a default before a workflow writes the computed values, e.g. lines that no feeder reaches (see [Network trace](#network-trace)).
 
 To **keep a feature class in step** with another one, read both (as record sets for many features, in the same coordinate system) into [Compare Datasets](../user-guide/data.md#compare-datasets): the target into *Old*, the source into *New*, matched by a key such as `line_id`. Then write Added with **Insert**, Changed with **Update** and Deleted with **Delete**. For the update set *Key field* to that key, not the object id: changed features come from the source and carry its object ids. Deleted features come from the target, so Delete finds them by their object id.
+
+## Files as source and target
+
+Read Features, Write Features and Copy Feature Class also work on **files that travel with the items**, e.g. a zipped shape file from the [Email Trigger](../user-guide/triggers.md#email-trigger), a GeoPackage from SFTP or an upload in the portal. No folder on the server and no credential is needed.
+
+- **Source File** (Read Features, Copy Feature Class) reads the attachment *Attachment* (`data` by default) of every input item, one after the other. *Feature class* may stay empty when the file has one feature class; with several, the error lists them. Copy makes one copy per input item.
+- **Target File** (Write Features, Copy Feature Class) makes a **new file** and attaches it as `data` to the output item, under *File name* (e.g. `stops.gpkg`, expressions allowed); empty takes the feature class as GeoPackage. Write Features gives one item `{ featureClass, written, failed, fileName }`, Copy its usual item with `fileName`. A new file starts empty: Write Features writes it with **Insert**, Copy with **Create** or **Replace**.
+- Write Features makes the feature class of the new file from the items: the geometry type of the geometries (points and multipoints become multipoints, other mixes are an error: split them first, e.g. with Switch on `$json.geometry.type`), the `srs` of the items (or *Item SRS*) and one field per property. With a record set the text and date fields of the set stay; the other types are guessed from the first 1,000 features: whole numbers as integer or big integer, other numbers as double, `true`/`false` as boolean, the rest as text of the longest length seen. *Schema* (Advanced) takes a schema as Describe of Feature Class gives it and wins over the guess, e.g. to keep a code `007` as text. Copy takes the schema of its source.
+
+The format comes from the extension of the file name, or from *Format* (Advanced):
+
+| Extension | Format | Read | Write |
+|---|---|---|---|
+| `.gpkg` | GeoPackage | yes | yes |
+| `.fdb` | gView FDB (SQLite) | yes | yes |
+| `.zip` with `.shp` | shape files, each `.shp` a feature class | yes | yes, as a ZIP with `.shp`, `.shx`, `.dbf` |
+| `.geojson`, `.json` | GeoJSON (EPSG:4326, all fields text) | yes | no: the items are GeoJSON already, use Convert to File |
+| `.gml`, `.xml` | GML with its `.xsd` | yes, in a ZIP with the `.xsd` | yes, as a ZIP with `.gml` and `.xsd` |
+
+A ZIP is unpacked first: with `.shp` files it is a shape folder, with exactly one `.gpkg`, `.fdb`, `.geojson` or `.gml` it is that file. Entries outside the archive (`..`, absolute paths) are refused, and so is an archive that unpacks to more than 4 GB or 10,000 entries.
+
+The plugin writes the files into a folder of its own in the temp folder of the system, `gview-pipe-gis/<execution>/<guid>`, and deletes it when the node ends, also when it fails; folders older than a day are deleted when the plugin starts. *Output* **Record set (read on demand)** is not offered for a file, because it is gone when the node ends; **Record set** reads it now.
+
+A **format conversion** needs no data source at all, e.g. a GeoJSON from an API into a GeoPackage:
+
+1. **Read File** (or HTTP Request) with the GeoJSON as attachment `data`.
+2. **Copy Feature Class**: *Source* File, *Target* File, *Target file name* `stops.gpkg`.
+3. **Write File** (or Send Email, SFTP) with the attachment `data`.
+
+The GeoJSON dataset of gView has text fields only, and Copy takes the schema of its source. To keep numbers, take the features as items from the JSON itself (e.g. HTTP Request and Split Out on `features`) and write them with Write Features (*Target* File), which guesses the types from the values.
 
 ## Spatial operations
 
