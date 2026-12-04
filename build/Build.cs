@@ -19,6 +19,7 @@ using Serilog;
 //   .\build.cmd Deploy --skip Test
 //   .\build.cmd Zip --platform win64
 //   .\build.cmd DockerPush         => also push the image to ghcr.io
+//   .\build.cmd PackAbstraction    => artifacts/packages/gView.Pipe.Abstraction.<version>.nupkg (for gview-gis)
 //
 // Output (DeployRoot, default c:\deploy\gview-pipe):
 //   download\gview-pipe-{win64|linux64}-{version}.zip
@@ -57,6 +58,7 @@ class Build : NukeBuild
     const string DockerImage = "gview-pipe";
 
     static readonly RelativePath ShellProject = (RelativePath)"src/gView.Pipe.Shell/gView.Pipe.Shell.csproj";
+    static readonly RelativePath AbstractionProject = (RelativePath)"src/gView.Pipe.Abstraction/gView.Pipe.Abstraction.csproj";
 
     // external plugins: published into plugins/<Name>/ of the app
     static readonly RelativePath[] PluginProjects =
@@ -128,7 +130,7 @@ class Build : NukeBuild
                     .SetConfiguration(Configuration)
                     .SetProperty("PublishProfile", platform)
                     .SetProperty("PublishDir", artifacts)
-                    .SetVersion(Version));
+                    .SetProperty("PipeVersion", Version));
 
                 // the documentation, served by the Shell under /docs (nothing to copy when the Docs target was skipped)
                 CopyDirectory(ArtifactsDirectory / "docs" / "site", artifacts / "docs", overwrite: true);
@@ -145,12 +147,54 @@ class Build : NukeBuild
                         .SetConfiguration(Configuration)
                         .SetRuntime(runtime)
                         .SetSelfContained(false)
-                        .SetVersion(Version)
+                        .SetProperty("PipeVersion", Version)
                         .SetProperty("InstallPipePlugin", "false")
                         .SetOutput(artifacts / "plugins" / pluginName));
                 }
+
+                CheckAbstractionVersion(artifacts);
             }
         });
+
+    // ./build.cmd PackAbstraction => artifacts/packages/gView.Pipe.Abstraction.<version>.nupkg,
+    // where GViewPipePackages.props of gview-gis looks for it (ADR 0052)
+    Target PackAbstraction => _ => _
+        .Executes(() =>
+        {
+            DotNetTasks.DotNetPack(s => s
+                .SetProject(RootDirectory / AbstractionProject)
+                .SetConfiguration(Configuration)
+                .SetOutputDirectory(ArtifactsDirectory / "packages"));
+
+            Log.Information("gView.Pipe.Abstraction {Version} packed into {Folder}", AbstractionVersion(), ArtifactsDirectory / "packages");
+        });
+
+    // the version of the Abstraction is its own (ADR 0052): every published copy must carry the one of its project file
+    void CheckAbstractionVersion(AbsolutePath artifacts)
+    {
+        var expected = System.Version.Parse(AbstractionVersion());
+        var files = artifacts.GlobFiles("**/gView.Pipe.Abstraction.dll").ToArray();
+
+        Assert.True(files.Length > 0, $"No gView.Pipe.Abstraction.dll in {artifacts}");
+
+        foreach (var file in files)
+        {
+            var actual = System.Reflection.AssemblyName.GetAssemblyName(file).Version;
+            Assert.True(actual is not null
+                && actual.Major == expected.Major && actual.Minor == expected.Minor && actual.Build == expected.Build,
+                $"{file} has version {actual}, the project file says {expected}");
+        }
+
+        Log.Information("gView.Pipe.Abstraction {Version} in {Count} file(s)", expected, files.Length);
+    }
+
+    string AbstractionVersion()
+    {
+        var project = (RootDirectory / AbstractionProject).ReadAllText();
+        var match = Regex.Match(project, @"<Version>\s*([^<\s]+)\s*</Version>");
+        Assert.True(match.Success, $"Can't read <Version> from {AbstractionProject}");
+        return match.Groups[1].Value;
+    }
 
     Target CleanArtifacts => _ => _
         .DependsOn(Compile)

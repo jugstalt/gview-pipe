@@ -6,7 +6,8 @@ namespace gView.Pipe.Razor.Editor;
 
 /// <summary>
 /// What the Map view draws of the items (ADR 0051): GeoJSON features, FeatureCollections and fields <c>geometry</c>
-/// in EPSG:4326, or without srs and with all coordinates in ±180/±90. The rest is counted, to say why it's missing.
+/// in EPSG:4326, or without srs and with all coordinates in ±180/±90, and other srs through
+/// <see cref="IPipeGeometryPreview"/> when a plugin brings it (ADR 0052). The rest is counted, to say why it's missing.
 /// </summary>
 static public class PipeMapFeatures
 {
@@ -34,8 +35,14 @@ static public class PipeMapFeatures
         /// <summary>Features beyond the limit.</summary>
         public int OverLimit { get; set; }
 
-        /// <summary>Record sets: drawn only as the frame of their bbox.</summary>
+        /// <summary>Record sets: drawn as the frame of their bbox and the records of their preview.</summary>
         public int Sets { get; set; }
+
+        /// <summary>Features projected to EPSG:4326 by <see cref="IPipeGeometryPreview"/>, by EPSG code.</summary>
+        public SortedDictionary<int, int> Projected { get; } = new();
+
+        /// <summary>Features whose projection failed, by EPSG code.</summary>
+        public SortedDictionary<int, int> Failed { get; } = new();
 
         public int Drawn => Layers.Sum(l => l.Count);
     }
@@ -56,14 +63,72 @@ static public class PipeMapFeatures
         };
     }
 
-    static public Result Collect(IReadOnlyDictionary<string, List<PipeItem>> items, int maxFeatures)
+    /// <summary>
+    /// Collects the features of the items. With <paramref name="preview"/> (ADR 0052, e.g. by the GIS plugin) geometries
+    /// in another srs are projected to EPSG:4326, one call per srs; the limit counts before projection.
+    /// </summary>
+    static public Result Collect(IReadOnlyDictionary<string, List<PipeItem>> items, int maxFeatures, IPipeGeometryPreview? preview = null)
     {
         var result = new Result();
         var left = Math.Max(0, maxFeatures);
+        var canProject = new Dictionary<int, bool>();
+        var pending = new List<Pending>();
+
+        bool Projectable(int? srs)
+        {
+            if (preview is null || srs is not { } code || code == Wgs84)
+            {
+                return false;
+            }
+            if (!canProject.TryGetValue(code, out var can))
+            {
+                try
+                {
+                    can = preview.CanProject(code);
+                }
+                catch (Exception)  // a broken plugin must not cost the map
+                {
+                    can = false;
+                }
+                canProject[code] = can;
+            }
+            return can;
+        }
+
         foreach (var (port, portItems) in items)
         {
             var features = new JsonArray();
             var boxes = new List<double[]>();
+
+            void Add(JsonObject geometry, int? srs, int index)
+            {
+                var direct = srs is null ? InRange(geometry) : srs == Wgs84;
+                var project = !direct && Projectable(srs);
+                if (!direct && !project)
+                {
+                    Count(result, srs);
+                }
+                else if (left == 0)
+                {
+                    result.OverLimit++;
+                }
+                else
+                {
+                    left--;
+                    var feature = new JsonObject
+                    {
+                        ["type"] = "Feature",
+                        ["geometry"] = direct ? geometry.DeepClone() : null,
+                        ["properties"] = new JsonObject { ["i"] = index }
+                    };
+                    features.Add(feature);
+                    if (project)
+                    {
+                        pending.Add(new Pending(srs!.Value, geometry, features, feature, null));
+                    }
+                }
+            }
+
             for (var index = 0; index < portItems.Count; index++)
             {
                 var item = portItems[index];
@@ -78,42 +143,153 @@ static public class PipeMapFeatures
                         {
                             boxes.Add(box);
                         }
+                        else if (Projectable(srs))
+                        {
+                            pending.Add(new Pending(srs!.Value, BoxPolygon(box), null, null, boxes));
+                        }
                         else
                         {
                             Count(result, srs);
+                            continue;  // the frame says why; its preview records would say it again
                         }
+                    }
+                    // the first records of the set, with their geometries as GeoJSON (ADR 0052)
+                    foreach (var geometry in PreviewGeometries(json))
+                    {
+                        Add(geometry, srs, index);
                     }
                     continue;
                 }
 
                 foreach (var geometry in Geometries(json))
                 {
-                    if (srs is null ? !InRange(geometry) : srs != Wgs84)
-                    {
-                        Count(result, srs);
-                    }
-                    else if (left == 0)
-                    {
-                        result.OverLimit++;
-                    }
-                    else
-                    {
-                        left--;
-                        features.Add(new JsonObject
-                        {
-                            ["type"] = "Feature",
-                            ["geometry"] = geometry.DeepClone(),
-                            ["properties"] = new JsonObject { ["i"] = index }
-                        });
-                    }
+                    Add(geometry, srs, index);
                 }
             }
-            if (features.Count > 0 || boxes.Count > 0)
+            result.Layers.Add(new Layer(port, new JsonObject { ["type"] = "FeatureCollection", ["features"] = features }, boxes));
+        }
+
+        if (preview is not null)
+        {
+            Project(pending, preview, result);
+        }
+        result.Layers.RemoveAll(l => l.Count == 0 && l.Boxes.Count == 0);
+        return result;
+    }
+
+    /// <summary>A geometry waiting for projection: the feature it fills, or the boxes of a set it adds its extent to.</summary>
+    private sealed record Pending(int Srs, JsonObject Geometry, JsonArray? Features, JsonObject? Feature, List<double[]>? Boxes);
+
+    static private void Project(List<Pending> pending, IPipeGeometryPreview preview, Result result)
+    {
+        foreach (var group in pending.GroupBy(p => p.Srs))
+        {
+            var list = group.ToList();
+            IReadOnlyList<JsonObject?> projected;
+            try
             {
-                result.Layers.Add(new Layer(port, new JsonObject { ["type"] = "FeatureCollection", ["features"] = features }, boxes));
+                projected = preview.ToWgs84(list.Select(p => p.Geometry).ToList(), group.Key);
+            }
+            catch (Exception)  // a broken plugin must not cost the map
+            {
+                projected = [];
+            }
+
+            for (var i = 0; i < list.Count; i++)
+            {
+                var p = list[i];
+                var geometry = i < projected.Count ? projected[i] : null;
+                var box = geometry is null ? null : Bounds(geometry);
+                if (p.Feature is not null && geometry is not null && IsGeometry(geometry))
+                {
+                    p.Feature["geometry"] = geometry;
+                    result.Projected[p.Srs] = result.Projected.GetValueOrDefault(p.Srs) + 1;
+                }
+                else if (p.Boxes is not null && box is not null)
+                {
+                    p.Boxes.Add(box);
+                }
+                else
+                {
+                    p.Features?.Remove(p.Feature);
+                    result.Failed[p.Srs] = result.Failed.GetValueOrDefault(p.Srs) + 1;
+                }
             }
         }
-        return result;
+    }
+
+    static private IEnumerable<JsonObject> PreviewGeometries(JsonObject set)
+    {
+        if (set["preview"] is not JsonArray records)
+        {
+            yield break;
+        }
+        foreach (var record in records)
+        {
+            if (record is not JsonObject fields)
+            {
+                continue;
+            }
+            foreach (var (_, value) in fields)
+            {
+                if (IsGeometry(value))
+                {
+                    yield return (JsonObject)value!;
+                }
+            }
+        }
+    }
+
+    // the frame of a set as a polygon, its edges divided, so a projected frame still holds the curved edges
+    static private JsonObject BoxPolygon(double[] box)
+    {
+        const int steps = 8;
+        var ring = new JsonArray();
+        void Edge(double x0, double y0, double x1, double y1)
+        {
+            for (var s = 0; s < steps; s++)
+            {
+                ring.Add(new JsonArray(x0 + (x1 - x0) * s / steps, y0 + (y1 - y0) * s / steps));
+            }
+        }
+        Edge(box[0], box[1], box[2], box[1]);
+        Edge(box[2], box[1], box[2], box[3]);
+        Edge(box[2], box[3], box[0], box[3]);
+        Edge(box[0], box[3], box[0], box[1]);
+        ring.Add(new JsonArray(box[0], box[1]));
+        return new JsonObject { ["type"] = "Polygon", ["coordinates"] = new JsonArray(ring) };
+    }
+
+    // minx, miny, maxx, maxy of all positions; null when there are none
+    static private double[]? Bounds(JsonObject geometry)
+    {
+        var box = new[] { double.MaxValue, double.MaxValue, double.MinValue, double.MinValue };
+        void Visit(JsonNode? node)
+        {
+            if (node is JsonArray { Count: >= 2 } position && Number(position[0]) is { } x && Number(position[1]) is { } y)
+            {
+                box[0] = Math.Min(box[0], x);
+                box[1] = Math.Min(box[1], y);
+                box[2] = Math.Max(box[2], x);
+                box[3] = Math.Max(box[3], y);
+            }
+            else if (node is JsonArray array)
+            {
+                foreach (var inner in array)
+                {
+                    Visit(inner);
+                }
+            }
+        }
+        Visit(geometry["coordinates"]);
+        if (geometry["geometries"] is JsonArray parts)
+        {
+            foreach (var part in parts.OfType<JsonObject>())
+            {
+                Visit(part["coordinates"]);
+            }
+        }
+        return box[0] <= box[2] ? box : null;
     }
 
     /// <summary>An EPSG code from <c>4326</c>, <c>"4326"</c> or <c>"EPSG:4326"</c>; null when there is none.</summary>

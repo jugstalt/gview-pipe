@@ -262,7 +262,8 @@ public sealed class RecordSetTests
         var set = Assert.Single(execution.Output("set"));
         Assert.Contains("code:upper", set["fields"]!.AsArray().Select(f => $"{f!["name"]}:{f["type"]}"));
         Assert.Equal(13, set["letters"]!.GetValue<int>());
-        Assert.Equal("upper, 3 bytes", set["preview"]![0]!["code"]!.GetValue<string>());
+        // the preview shows the field as its JSON, e.g. GeoJSON for the map (ADR 0052)
+        Assert.Equal("ADA", set["preview"]![0]!["code"]!.GetValue<string>());
 
         // Filter doesn't mention the field: it is never converted there; Set converts it for the expression and back
         Assert.Equal(["ADA!", "CLEO!"], execution.Output("items").Select(j => j["code"]!.GetValue<string>()));

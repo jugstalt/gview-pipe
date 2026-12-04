@@ -1,0 +1,1480 @@
+#nullable enable
+abstract gView.Pipe.Abstraction.Data.PipeBinaryWriter.CompleteAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Data.PipeBinaryRef!>!
+abstract gView.Pipe.Abstraction.Data.PipeBinaryWriter.DisposeAsync() -> System.Threading.Tasks.ValueTask
+abstract gView.Pipe.Abstraction.Data.PipeBinaryWriter.Stream.get -> System.IO.Stream!
+abstract gView.Pipe.Abstraction.Nodes.PipeItemNodeBase<TParameters>.ProcessItemAsync(gView.Pipe.Abstraction.Data.PipeItem! item, TParameters! parameters, gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Data.PipeItem?>!
+const gView.Pipe.Abstraction.Audit.PipeAuditExtensions.System = "system" -> string!
+const gView.Pipe.Abstraction.Data.PipeRecordSets.BinaryName = "records" -> string!
+const gView.Pipe.Abstraction.Data.PipeRecordSets.Type = "RecordSet" -> string!
+const gView.Pipe.Abstraction.Nodes.PipeExampleItem.BinaryKey = "$binary" -> string!
+const gView.Pipe.Abstraction.Nodes.PipePorts.Error = "error" -> string!
+const gView.Pipe.Abstraction.Nodes.PipePorts.Main = "main" -> string!
+const gView.Pipe.Abstraction.Secrets.PipeSecretReference.Prefix = "secret:" -> string!
+const gView.Pipe.Abstraction.Security.PipeApiKeys.Marker = "pipe_" -> string!
+const gView.Pipe.Abstraction.Variables.PipeEnvironments.Default = "DEFAULT" -> string!
+const gView.Pipe.Abstraction.Variables.PipeVariableNames.ReservedPrefix = "PIPE_" -> string!
+const gView.Pipe.Abstraction.Workflows.PipeErrorWorkflows.DefaultThrottleMinutes = 15 -> int
+const gView.Pipe.Abstraction.Workflows.PipeErrorWorkflows.None = "!none" -> string!
+const gView.Pipe.Abstraction.Workflows.PipeErrorWorkflows.ThrottleMinutesParameter = "throttleMinutes" -> string!
+const gView.Pipe.Abstraction.Workflows.PipeStickyNote.DefaultHeight = 140 -> double
+const gView.Pipe.Abstraction.Workflows.PipeStickyNote.DefaultWidth = 220 -> double
+const gView.Pipe.Abstraction.Workflows.PipeWorkflow.CurrentSchemaVersion = 1 -> int
+const gView.Pipe.Abstraction.Workflows.PipeWorkflowGroupColors.Amber = "amber" -> string!
+const gView.Pipe.Abstraction.Workflows.PipeWorkflowGroupColors.Blue = "blue" -> string!
+const gView.Pipe.Abstraction.Workflows.PipeWorkflowGroupColors.Gray = "gray" -> string!
+const gView.Pipe.Abstraction.Workflows.PipeWorkflowGroupColors.Green = "green" -> string!
+const gView.Pipe.Abstraction.Workflows.PipeWorkflowGroupColors.Orange = "orange" -> string!
+const gView.Pipe.Abstraction.Workflows.PipeWorkflowGroupColors.Purple = "purple" -> string!
+const gView.Pipe.Abstraction.Workflows.PipeWorkflowGroupColors.Red = "red" -> string!
+const gView.Pipe.Abstraction.Workflows.PipeWorkflowGroupColors.Teal = "teal" -> string!
+gView.Pipe.Abstraction.Audit.IPipeAuditLog
+gView.Pipe.Abstraction.Audit.IPipeAuditLog.PruneAsync(System.DateTimeOffset olderThan, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Audit.IPipeAuditLog.QueryAsync(gView.Pipe.Abstraction.Audit.PipeAuditQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Audit.PipeAuditEntry!>!>!
+gView.Pipe.Abstraction.Audit.IPipeAuditLog.WriteAsync(gView.Pipe.Abstraction.Audit.PipeAuditEntry! entry, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Audit.PipeAuditArea
+gView.Pipe.Abstraction.Audit.PipeAuditArea.ApiKey = 4 -> gView.Pipe.Abstraction.Audit.PipeAuditArea
+gView.Pipe.Abstraction.Audit.PipeAuditArea.Credential = 2 -> gView.Pipe.Abstraction.Audit.PipeAuditArea
+gView.Pipe.Abstraction.Audit.PipeAuditArea.Execution = 6 -> gView.Pipe.Abstraction.Audit.PipeAuditArea
+gView.Pipe.Abstraction.Audit.PipeAuditArea.Group = 1 -> gView.Pipe.Abstraction.Audit.PipeAuditArea
+gView.Pipe.Abstraction.Audit.PipeAuditArea.Login = 5 -> gView.Pipe.Abstraction.Audit.PipeAuditArea
+gView.Pipe.Abstraction.Audit.PipeAuditArea.Variables = 3 -> gView.Pipe.Abstraction.Audit.PipeAuditArea
+gView.Pipe.Abstraction.Audit.PipeAuditArea.Workflow = 0 -> gView.Pipe.Abstraction.Audit.PipeAuditArea
+gView.Pipe.Abstraction.Audit.PipeAuditEntry
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.Action.get -> string!
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.Action.set -> void
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.Actor.get -> string!
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.Actor.set -> void
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.Area.get -> gView.Pipe.Abstraction.Audit.PipeAuditArea
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.Area.set -> void
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.Details.get -> string?
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.Details.set -> void
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.ObjectId.get -> string?
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.ObjectId.set -> void
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.ObjectName.get -> string?
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.ObjectName.set -> void
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.PipeAuditEntry() -> void
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.Timestamp.get -> System.DateTimeOffset
+gView.Pipe.Abstraction.Audit.PipeAuditEntry.Timestamp.set -> void
+gView.Pipe.Abstraction.Audit.PipeAuditExtensions
+gView.Pipe.Abstraction.Audit.PipeAuditQuery
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.<Clone>$() -> gView.Pipe.Abstraction.Audit.PipeAuditQuery!
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.Actor.get -> string?
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.Actor.init -> void
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.Area.get -> gView.Pipe.Abstraction.Audit.PipeAuditArea?
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.Area.init -> void
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.Before.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.Before.init -> void
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.Equals(gView.Pipe.Abstraction.Audit.PipeAuditQuery? other) -> bool
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.From.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.From.init -> void
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.Matches(gView.Pipe.Abstraction.Audit.PipeAuditEntry! entry) -> bool
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.MaxCount.get -> int
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.MaxCount.init -> void
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.ObjectId.get -> string?
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.ObjectId.init -> void
+gView.Pipe.Abstraction.Audit.PipeAuditQuery.PipeAuditQuery() -> void
+gView.Pipe.Abstraction.Credentials.IPipeCredentialTypeRegistry
+gView.Pipe.Abstraction.Credentials.IPipeCredentialTypeRegistry.CredentialTypes.get -> System.Collections.Generic.IReadOnlyCollection<gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor!>!
+gView.Pipe.Abstraction.Credentials.IPipeCredentialTypeRegistry.Find(System.Guid id) -> gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor?
+gView.Pipe.Abstraction.Credentials.PipeCredential
+gView.Pipe.Abstraction.Credentials.PipeCredential.Data.get -> System.Text.Json.Nodes.JsonObject!
+gView.Pipe.Abstraction.Credentials.PipeCredential.Data.set -> void
+gView.Pipe.Abstraction.Credentials.PipeCredential.Id.get -> string!
+gView.Pipe.Abstraction.Credentials.PipeCredential.Id.set -> void
+gView.Pipe.Abstraction.Credentials.PipeCredential.Name.get -> string!
+gView.Pipe.Abstraction.Credentials.PipeCredential.Name.set -> void
+gView.Pipe.Abstraction.Credentials.PipeCredential.PipeCredential() -> void
+gView.Pipe.Abstraction.Credentials.PipeCredential.TypeId.get -> System.Guid
+gView.Pipe.Abstraction.Credentials.PipeCredential.TypeId.set -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialInfo
+gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.<Clone>$() -> gView.Pipe.Abstraction.Credentials.PipeCredentialInfo!
+gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.Deconstruct(out string! Id, out string! Name, out System.Guid TypeId) -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.Equals(gView.Pipe.Abstraction.Credentials.PipeCredentialInfo? other) -> bool
+gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.Id.get -> string!
+gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.Id.init -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.Name.get -> string!
+gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.Name.init -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.PipeCredentialInfo(string! Id, string! Name, System.Guid TypeId) -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.TypeId.get -> System.Guid
+gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.TypeId.init -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeAttribute
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeAttribute.Description.get -> string?
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeAttribute.Description.set -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeAttribute.Id.get -> System.Guid
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeAttribute.Name.get -> string!
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeAttribute.PipeCredentialTypeAttribute(string! id, string! name) -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor.DataType.get -> System.Type!
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor.DataType.init -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor.Description.get -> string?
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor.Description.init -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor.Id.get -> System.Guid
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor.Id.init -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor.Name.get -> string!
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor.Name.init -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor.PipeCredentialTypeDescriptor() -> void
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor.Source.get -> string!
+gView.Pipe.Abstraction.Credentials.PipeCredentialTypeDescriptor.Source.init -> void
+gView.Pipe.Abstraction.Credentials.SecretAttribute
+gView.Pipe.Abstraction.Credentials.SecretAttribute.SecretAttribute() -> void
+gView.Pipe.Abstraction.Data.IPipeBinaryStore
+gView.Pipe.Abstraction.Data.IPipeBinaryStore.CreateAsync(string! fileName, string! mimeType, gView.Pipe.Abstraction.Data.PipeBinaryPlacement placement = gView.Pipe.Abstraction.Data.PipeBinaryPlacement.Auto, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Data.PipeBinaryWriter!>!
+gView.Pipe.Abstraction.Data.IPipeBinaryStore.OpenReadAsync(gView.Pipe.Abstraction.Data.PipeBinaryRef! reference, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.IO.Stream!>!
+gView.Pipe.Abstraction.Data.IPipeBinaryStore.StoreAsync(System.IO.Stream! content, string! fileName, string! mimeType, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Data.PipeBinaryRef!>!
+gView.Pipe.Abstraction.Data.IPipeRecordBinaryConverter
+gView.Pipe.Abstraction.Data.IPipeRecordBinaryConverter.CreateSummary() -> gView.Pipe.Abstraction.Data.IPipeRecordBinarySummary?
+gView.Pipe.Abstraction.Data.IPipeRecordBinaryConverter.FromJson(System.Text.Json.Nodes.JsonNode? value) -> byte[]?
+gView.Pipe.Abstraction.Data.IPipeRecordBinaryConverter.ToJson(byte[]! data) -> System.Text.Json.Nodes.JsonNode?
+gView.Pipe.Abstraction.Data.IPipeRecordBinaryConverter.ToText(byte[]! data) -> string?
+gView.Pipe.Abstraction.Data.IPipeRecordBinaryConverter.Type.get -> string!
+gView.Pipe.Abstraction.Data.IPipeRecordBinarySummary
+gView.Pipe.Abstraction.Data.IPipeRecordBinarySummary.Add(byte[]! data) -> void
+gView.Pipe.Abstraction.Data.IPipeRecordBinarySummary.Keys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+gView.Pipe.Abstraction.Data.IPipeRecordBinarySummary.WriteTo(System.Text.Json.Nodes.JsonObject! set) -> void
+gView.Pipe.Abstraction.Data.IPipeRecordSetOutputs
+gView.Pipe.Abstraction.Data.IPipeRecordSetOutputs.AddAsync(string! port, gView.Pipe.Abstraction.Data.PipeRecord! record, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+gView.Pipe.Abstraction.Data.IPipeRecordSetOutputs.CompleteAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Nodes.PipeNodeResult!>!
+gView.Pipe.Abstraction.Data.IPipeRecordSetOutputs.FailAsync(gView.Pipe.Abstraction.Data.PipeRecord! record, System.Exception! error, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+gView.Pipe.Abstraction.Data.IPipeRecordSetOutputs.Fields.get -> System.Collections.Generic.IList<gView.Pipe.Abstraction.Data.PipeRecordField!>?
+gView.Pipe.Abstraction.Data.IPipeRecordSetOutputs.Fields.set -> void
+gView.Pipe.Abstraction.Data.IPipeRecordSets
+gView.Pipe.Abstraction.Data.IPipeRecordSets.AreSets(System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>! items) -> bool
+gView.Pipe.Abstraction.Data.IPipeRecordSets.CountAsync(gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>! sets, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long?>!
+gView.Pipe.Abstraction.Data.IPipeRecordSets.CreateAsync(gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>? from = null, gView.Pipe.Abstraction.Data.PipeBinaryPlacement placement = gView.Pipe.Abstraction.Data.PipeBinaryPlacement.Auto, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Data.IPipeRecordSetWriter!>!
+gView.Pipe.Abstraction.Data.IPipeRecordSets.CreateExpressionScope(gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, gView.Pipe.Abstraction.Data.PipeRecord! record, gView.Pipe.Abstraction.Data.PipeItem? item = null) -> gView.Pipe.Abstraction.Expressions.PipeExpressionScope!
+gView.Pipe.Abstraction.Data.IPipeRecordSets.CreateOutputs(gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>! from) -> gView.Pipe.Abstraction.Data.IPipeRecordSetOutputs!
+gView.Pipe.Abstraction.Data.IPipeRecordSets.CreateQuerySet(string! provider, System.Text.Json.Nodes.JsonObject! query, System.Collections.Generic.IEnumerable<gView.Pipe.Abstraction.Data.PipeRecordField!>? fields = null) -> gView.Pipe.Abstraction.Data.PipeItem!
+gView.Pipe.Abstraction.Data.IPipeRecordSets.FromItem(gView.Pipe.Abstraction.Data.PipeItem! item, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? binaryFields = null) -> gView.Pipe.Abstraction.Data.PipeRecord!
+gView.Pipe.Abstraction.Data.IPipeRecordSets.GetParameters<TParameters>(gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, gView.Pipe.Abstraction.Data.PipeRecord! record, gView.Pipe.Abstraction.Data.PipeItem? item = null) -> TParameters!
+gView.Pipe.Abstraction.Data.IPipeRecordSets.IsSet(gView.Pipe.Abstraction.Data.PipeItem! item) -> bool
+gView.Pipe.Abstraction.Data.IPipeRecordSets.ItemOf(gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, gView.Pipe.Abstraction.Data.PipeRecord! record) -> gView.Pipe.Abstraction.Data.PipeItem!
+gView.Pipe.Abstraction.Data.IPipeRecordSets.ReadAsync(gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>! sets, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<gView.Pipe.Abstraction.Data.PipeRecord!>!
+gView.Pipe.Abstraction.Data.IPipeRecordSets.RecordOf(gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, gView.Pipe.Abstraction.Data.PipeItem! item, gView.Pipe.Abstraction.Data.PipeRecord! original) -> gView.Pipe.Abstraction.Data.PipeRecord!
+gView.Pipe.Abstraction.Data.IPipeRecordSets.ToItem(gView.Pipe.Abstraction.Data.PipeRecord! record) -> gView.Pipe.Abstraction.Data.PipeItem!
+gView.Pipe.Abstraction.Data.IPipeRecordSetWriter
+gView.Pipe.Abstraction.Data.IPipeRecordSetWriter.Add(gView.Pipe.Abstraction.Data.PipeRecord! record) -> void
+gView.Pipe.Abstraction.Data.IPipeRecordSetWriter.CompleteAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Data.PipeItem!>!
+gView.Pipe.Abstraction.Data.IPipeRecordSetWriter.Count.get -> long
+gView.Pipe.Abstraction.Data.IPipeRecordSetWriter.Fields.get -> System.Collections.Generic.IList<gView.Pipe.Abstraction.Data.PipeRecordField!>?
+gView.Pipe.Abstraction.Data.IPipeRecordSetWriter.Fields.set -> void
+gView.Pipe.Abstraction.Data.IPipeRecordSetWriter.Properties.get -> System.Text.Json.Nodes.JsonObject!
+gView.Pipe.Abstraction.Data.IPipeRecordSource
+gView.Pipe.Abstraction.Data.IPipeRecordSource.CountAsync(gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, gView.Pipe.Abstraction.Data.PipeItem! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long?>!
+gView.Pipe.Abstraction.Data.IPipeRecordSource.Provider.get -> string!
+gView.Pipe.Abstraction.Data.IPipeRecordSource.ReadAsync(gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, gView.Pipe.Abstraction.Data.PipeItem! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<gView.Pipe.Abstraction.Data.PipeRecord!>!
+gView.Pipe.Abstraction.Data.PipeBinaryPlacement
+gView.Pipe.Abstraction.Data.PipeBinaryPlacement.Auto = 0 -> gView.Pipe.Abstraction.Data.PipeBinaryPlacement
+gView.Pipe.Abstraction.Data.PipeBinaryPlacement.File = 2 -> gView.Pipe.Abstraction.Data.PipeBinaryPlacement
+gView.Pipe.Abstraction.Data.PipeBinaryPlacement.Memory = 1 -> gView.Pipe.Abstraction.Data.PipeBinaryPlacement
+gView.Pipe.Abstraction.Data.PipeBinaryRef
+gView.Pipe.Abstraction.Data.PipeBinaryRef.<Clone>$() -> gView.Pipe.Abstraction.Data.PipeBinaryRef!
+gView.Pipe.Abstraction.Data.PipeBinaryRef.Deconstruct(out string! Id, out string! FileName, out string! MimeType, out long Length) -> void
+gView.Pipe.Abstraction.Data.PipeBinaryRef.Equals(gView.Pipe.Abstraction.Data.PipeBinaryRef? other) -> bool
+gView.Pipe.Abstraction.Data.PipeBinaryRef.FileName.get -> string!
+gView.Pipe.Abstraction.Data.PipeBinaryRef.FileName.init -> void
+gView.Pipe.Abstraction.Data.PipeBinaryRef.Id.get -> string!
+gView.Pipe.Abstraction.Data.PipeBinaryRef.Id.init -> void
+gView.Pipe.Abstraction.Data.PipeBinaryRef.Length.get -> long
+gView.Pipe.Abstraction.Data.PipeBinaryRef.Length.init -> void
+gView.Pipe.Abstraction.Data.PipeBinaryRef.MimeType.get -> string!
+gView.Pipe.Abstraction.Data.PipeBinaryRef.MimeType.init -> void
+gView.Pipe.Abstraction.Data.PipeBinaryRef.PipeBinaryRef(string! Id, string! FileName, string! MimeType, long Length) -> void
+gView.Pipe.Abstraction.Data.PipeBinaryWriter
+gView.Pipe.Abstraction.Data.PipeBinaryWriter.PipeBinaryWriter() -> void
+gView.Pipe.Abstraction.Data.PipeItem
+gView.Pipe.Abstraction.Data.PipeItem.Binary.get -> System.Collections.Generic.Dictionary<string!, gView.Pipe.Abstraction.Data.PipeBinaryRef!>!
+gView.Pipe.Abstraction.Data.PipeItem.Binary.set -> void
+gView.Pipe.Abstraction.Data.PipeItem.Clone() -> gView.Pipe.Abstraction.Data.PipeItem!
+gView.Pipe.Abstraction.Data.PipeItem.Json.get -> System.Text.Json.Nodes.JsonObject!
+gView.Pipe.Abstraction.Data.PipeItem.Json.set -> void
+gView.Pipe.Abstraction.Data.PipeItem.PipeItem() -> void
+gView.Pipe.Abstraction.Data.PipeItem.PipeItem(System.Text.Json.Nodes.JsonObject! json) -> void
+gView.Pipe.Abstraction.Data.PipeRecord
+gView.Pipe.Abstraction.Data.PipeRecord.Binary.get -> System.Collections.Generic.Dictionary<string!, gView.Pipe.Abstraction.Data.PipeRecordBinary!>!
+gView.Pipe.Abstraction.Data.PipeRecord.Binary.set -> void
+gView.Pipe.Abstraction.Data.PipeRecord.Index.get -> long
+gView.Pipe.Abstraction.Data.PipeRecord.Index.init -> void
+gView.Pipe.Abstraction.Data.PipeRecord.Json.get -> System.Text.Json.Nodes.JsonObject!
+gView.Pipe.Abstraction.Data.PipeRecord.Json.set -> void
+gView.Pipe.Abstraction.Data.PipeRecord.PipeRecord() -> void
+gView.Pipe.Abstraction.Data.PipeRecord.PipeRecord(System.Text.Json.Nodes.JsonObject! json) -> void
+gView.Pipe.Abstraction.Data.PipeRecord.Set.get -> gView.Pipe.Abstraction.Data.PipeItem?
+gView.Pipe.Abstraction.Data.PipeRecord.Set.init -> void
+gView.Pipe.Abstraction.Data.PipeRecord.With(System.Text.Json.Nodes.JsonObject! json) -> gView.Pipe.Abstraction.Data.PipeRecord!
+gView.Pipe.Abstraction.Data.PipeRecordBinary
+gView.Pipe.Abstraction.Data.PipeRecordBinary.<Clone>$() -> gView.Pipe.Abstraction.Data.PipeRecordBinary!
+gView.Pipe.Abstraction.Data.PipeRecordBinary.Data.get -> byte[]!
+gView.Pipe.Abstraction.Data.PipeRecordBinary.Data.init -> void
+gView.Pipe.Abstraction.Data.PipeRecordBinary.Deconstruct(out string! Type, out byte[]! Data) -> void
+gView.Pipe.Abstraction.Data.PipeRecordBinary.Equals(gView.Pipe.Abstraction.Data.PipeRecordBinary? other) -> bool
+gView.Pipe.Abstraction.Data.PipeRecordBinary.PipeRecordBinary(string! Type, byte[]! Data) -> void
+gView.Pipe.Abstraction.Data.PipeRecordBinary.Type.get -> string!
+gView.Pipe.Abstraction.Data.PipeRecordBinary.Type.init -> void
+gView.Pipe.Abstraction.Data.PipeRecordField
+gView.Pipe.Abstraction.Data.PipeRecordField.<Clone>$() -> gView.Pipe.Abstraction.Data.PipeRecordField!
+gView.Pipe.Abstraction.Data.PipeRecordField.Deconstruct(out string! Name, out string? Type) -> void
+gView.Pipe.Abstraction.Data.PipeRecordField.Equals(gView.Pipe.Abstraction.Data.PipeRecordField? other) -> bool
+gView.Pipe.Abstraction.Data.PipeRecordField.Name.get -> string!
+gView.Pipe.Abstraction.Data.PipeRecordField.Name.init -> void
+gView.Pipe.Abstraction.Data.PipeRecordField.PipeRecordField(string! Name, string? Type) -> void
+gView.Pipe.Abstraction.Data.PipeRecordField.Type.get -> string?
+gView.Pipe.Abstraction.Data.PipeRecordField.Type.init -> void
+gView.Pipe.Abstraction.Data.PipeRecordSets
+gView.Pipe.Abstraction.Execution.IPipeEngine
+gView.Pipe.Abstraction.Execution.IPipeEngine.ExecuteAsync(gView.Pipe.Abstraction.Workflows.PipeWorkflow! workflow, gView.Pipe.Abstraction.Execution.PipeExecutionRequest? request = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Execution.PipeExecution!>!
+gView.Pipe.Abstraction.Execution.IPipeExecutionObserver
+gView.Pipe.Abstraction.Execution.IPipeExecutionObserver.OnExecutionFinishedAsync(gView.Pipe.Abstraction.Execution.PipeExecution! execution) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Execution.IPipeExecutionObserver.OnExecutionStartedAsync(gView.Pipe.Abstraction.Execution.PipeExecution! execution) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Execution.IPipeExecutionObserver.OnNodeFinishedAsync(gView.Pipe.Abstraction.Execution.PipeExecution! execution, gView.Pipe.Abstraction.Execution.PipeNodeRun! run) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Execution.IPipeExecutionObserver.OnNodeLogAsync(gView.Pipe.Abstraction.Execution.PipeExecution! execution, gView.Pipe.Abstraction.Execution.PipeNodeRun! run, gView.Pipe.Abstraction.Execution.PipeLogEntry! entry) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Execution.IPipeExecutionObserver.OnNodeProgressAsync(gView.Pipe.Abstraction.Execution.PipeExecution! execution, gView.Pipe.Abstraction.Execution.PipeNodeRun! run, gView.Pipe.Abstraction.Nodes.PipeNodeProgress! progress) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Execution.IPipeExecutionObserver.OnNodeStartedAsync(gView.Pipe.Abstraction.Execution.PipeExecution! execution, gView.Pipe.Abstraction.Execution.PipeNodeRun! run) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Execution.IPipeRunningExecutions
+gView.Pipe.Abstraction.Execution.IPipeRunningExecutions.Cancel(string! executionId) -> bool
+gView.Pipe.Abstraction.Execution.IPipeRunningExecutions.Changed -> System.Action<string!>?
+gView.Pipe.Abstraction.Execution.IPipeRunningExecutions.Find(string! executionId) -> gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo?
+gView.Pipe.Abstraction.Execution.IPipeRunningExecutions.GetFinished(string! executionId) -> gView.Pipe.Abstraction.Execution.PipeExecution?
+gView.Pipe.Abstraction.Execution.IPipeRunningExecutions.GetLines(string! executionId) -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Execution.PipeLiveLine!>!
+gView.Pipe.Abstraction.Execution.IPipeRunningExecutions.GetNodeRuns(string! executionId) -> System.Collections.Generic.IReadOnlyDictionary<string!, gView.Pipe.Abstraction.Execution.PipeNodeRun!>!
+gView.Pipe.Abstraction.Execution.IPipeRunningExecutions.List() -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo!>!
+gView.Pipe.Abstraction.Execution.IPipeWorkflowRunner
+gView.Pipe.Abstraction.Execution.IPipeWorkflowRunner.ReplayAsync(string! workflowId, string! executionId, string? fromNodeId = null, gView.Pipe.Abstraction.Execution.IPipeExecutionObserver? observer = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Execution.PipeExecution!>!
+gView.Pipe.Abstraction.Execution.IPipeWorkflowRunner.RunAsync(gView.Pipe.Abstraction.Workflows.PipeWorkflow! workflow, gView.Pipe.Abstraction.Execution.PipeExecutionRequest? request = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Execution.PipeExecution?>!
+gView.Pipe.Abstraction.Execution.IPipeWorkflowRunner.RunAsync(string! workflowId, gView.Pipe.Abstraction.Execution.PipeExecutionRequest? request = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Execution.PipeExecution?>!
+gView.Pipe.Abstraction.Execution.PipeExecution
+gView.Pipe.Abstraction.Execution.PipeExecution.DataSaved.get -> bool
+gView.Pipe.Abstraction.Execution.PipeExecution.DataSaved.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.Depth.get -> int
+gView.Pipe.Abstraction.Execution.PipeExecution.Depth.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.Environment.get -> string!
+gView.Pipe.Abstraction.Execution.PipeExecution.Environment.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.Error.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecution.Error.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.ErrorNodeId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecution.ErrorNodeId.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.FinishedAt.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Execution.PipeExecution.FinishedAt.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.Id.get -> string!
+gView.Pipe.Abstraction.Execution.PipeExecution.Id.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.Mode.get -> gView.Pipe.Abstraction.Execution.PipeExecutionMode
+gView.Pipe.Abstraction.Execution.PipeExecution.Mode.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.NodeRuns.get -> System.Collections.Generic.Dictionary<string!, gView.Pipe.Abstraction.Execution.PipeNodeRun!>!
+gView.Pipe.Abstraction.Execution.PipeExecution.NodeRuns.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.ParentExecutionId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecution.ParentExecutionId.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.ParentWorkflowId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecution.ParentWorkflowId.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.PipeExecution() -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.ReplayOfExecutionId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecution.ReplayOfExecutionId.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.StartedAt.get -> System.DateTimeOffset
+gView.Pipe.Abstraction.Execution.PipeExecution.StartedAt.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.StartedBy.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecution.StartedBy.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.Status.get -> gView.Pipe.Abstraction.Execution.PipeExecutionStatus
+gView.Pipe.Abstraction.Execution.PipeExecution.Status.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.WorkflowId.get -> string!
+gView.Pipe.Abstraction.Execution.PipeExecution.WorkflowId.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecution.WorkflowName.get -> string!
+gView.Pipe.Abstraction.Execution.PipeExecution.WorkflowName.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionMode
+gView.Pipe.Abstraction.Execution.PipeExecutionMode.Api = 5 -> gView.Pipe.Abstraction.Execution.PipeExecutionMode
+gView.Pipe.Abstraction.Execution.PipeExecutionMode.Error = 3 -> gView.Pipe.Abstraction.Execution.PipeExecutionMode
+gView.Pipe.Abstraction.Execution.PipeExecutionMode.Manual = 0 -> gView.Pipe.Abstraction.Execution.PipeExecutionMode
+gView.Pipe.Abstraction.Execution.PipeExecutionMode.Replay = 4 -> gView.Pipe.Abstraction.Execution.PipeExecutionMode
+gView.Pipe.Abstraction.Execution.PipeExecutionMode.SubWorkflow = 2 -> gView.Pipe.Abstraction.Execution.PipeExecutionMode
+gView.Pipe.Abstraction.Execution.PipeExecutionMode.Trigger = 1 -> gView.Pipe.Abstraction.Execution.PipeExecutionMode
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.<Clone>$() -> gView.Pipe.Abstraction.Execution.PipeExecutionQuery!
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.Before.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.Before.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.Equals(gView.Pipe.Abstraction.Execution.PipeExecutionQuery? other) -> bool
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.From.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.From.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.MaxCount.get -> int
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.MaxCount.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.Modes.get -> System.Collections.Generic.IReadOnlyCollection<gView.Pipe.Abstraction.Execution.PipeExecutionMode>?
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.Modes.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.PipeExecutionQuery() -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.StartedBy.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.StartedBy.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.Statuses.get -> System.Collections.Generic.IReadOnlyCollection<gView.Pipe.Abstraction.Execution.PipeExecutionStatus>?
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.Statuses.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.WorkflowIds.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+gView.Pipe.Abstraction.Execution.PipeExecutionQuery.WorkflowIds.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.<Clone>$() -> gView.Pipe.Abstraction.Execution.PipeExecutionRequest!
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.BinaryContent.get -> System.Collections.Generic.IReadOnlyDictionary<string!, byte[]!>?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.BinaryContent.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.BinaryStore.get -> gView.Pipe.Abstraction.Data.IPipeBinaryStore?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.BinaryStore.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.Depth.get -> int
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.Depth.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.Environment.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.Environment.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.Equals(gView.Pipe.Abstraction.Execution.PipeExecutionRequest? other) -> bool
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.ExecutionId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.ExecutionId.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.InputItems.get -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.InputItems.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.Mode.get -> gView.Pipe.Abstraction.Execution.PipeExecutionMode
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.Mode.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.Observer.get -> gView.Pipe.Abstraction.Execution.IPipeExecutionObserver?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.Observer.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.ParentExecutionId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.ParentExecutionId.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.ParentWorkflowId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.ParentWorkflowId.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.PipeExecutionRequest() -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.QueueTicket.get -> gView.Pipe.Abstraction.Execution.PipeQueueTicket?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.QueueTicket.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.ReplayFromNodeId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.ReplayFromNodeId.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.ReplayOf.get -> gView.Pipe.Abstraction.Execution.PipeExecution?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.ReplayOf.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.StartedBy.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.StartedBy.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.StartNodeId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.StartNodeId.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.TargetNodeId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionRequest.TargetNodeId.init -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionStatus
+gView.Pipe.Abstraction.Execution.PipeExecutionStatus.Canceled = 3 -> gView.Pipe.Abstraction.Execution.PipeExecutionStatus
+gView.Pipe.Abstraction.Execution.PipeExecutionStatus.Error = 2 -> gView.Pipe.Abstraction.Execution.PipeExecutionStatus
+gView.Pipe.Abstraction.Execution.PipeExecutionStatus.Queued = 4 -> gView.Pipe.Abstraction.Execution.PipeExecutionStatus
+gView.Pipe.Abstraction.Execution.PipeExecutionStatus.Running = 0 -> gView.Pipe.Abstraction.Execution.PipeExecutionStatus
+gView.Pipe.Abstraction.Execution.PipeExecutionStatus.Success = 1 -> gView.Pipe.Abstraction.Execution.PipeExecutionStatus
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.DataSaved.get -> bool
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.DataSaved.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.Environment.get -> string!
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.Environment.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.Error.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.Error.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.ErrorNodeId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.ErrorNodeId.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.ErrorNodeName.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.ErrorNodeName.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.FinishedAt.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.FinishedAt.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.Id.get -> string!
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.Id.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.Matches(gView.Pipe.Abstraction.Execution.PipeExecutionQuery! query) -> bool
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.Mode.get -> gView.Pipe.Abstraction.Execution.PipeExecutionMode
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.Mode.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.ParentExecutionId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.ParentExecutionId.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.PipeExecutionSummary() -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.ReplayOfExecutionId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.ReplayOfExecutionId.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.StartedAt.get -> System.DateTimeOffset
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.StartedAt.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.StartedBy.get -> string?
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.StartedBy.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.Status.get -> gView.Pipe.Abstraction.Execution.PipeExecutionStatus
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.Status.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.WorkflowId.get -> string!
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.WorkflowId.set -> void
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.WorkflowName.get -> string!
+gView.Pipe.Abstraction.Execution.PipeExecutionSummary.WorkflowName.set -> void
+gView.Pipe.Abstraction.Execution.PipeLiveLine
+gView.Pipe.Abstraction.Execution.PipeLiveLine.<Clone>$() -> gView.Pipe.Abstraction.Execution.PipeLiveLine!
+gView.Pipe.Abstraction.Execution.PipeLiveLine.Deconstruct(out string! NodeId, out string! NodeName, out gView.Pipe.Abstraction.Execution.PipeLogEntry! Entry) -> void
+gView.Pipe.Abstraction.Execution.PipeLiveLine.Entry.get -> gView.Pipe.Abstraction.Execution.PipeLogEntry!
+gView.Pipe.Abstraction.Execution.PipeLiveLine.Entry.init -> void
+gView.Pipe.Abstraction.Execution.PipeLiveLine.Equals(gView.Pipe.Abstraction.Execution.PipeLiveLine? other) -> bool
+gView.Pipe.Abstraction.Execution.PipeLiveLine.NodeId.get -> string!
+gView.Pipe.Abstraction.Execution.PipeLiveLine.NodeId.init -> void
+gView.Pipe.Abstraction.Execution.PipeLiveLine.NodeName.get -> string!
+gView.Pipe.Abstraction.Execution.PipeLiveLine.NodeName.init -> void
+gView.Pipe.Abstraction.Execution.PipeLiveLine.PipeLiveLine(string! NodeId, string! NodeName, gView.Pipe.Abstraction.Execution.PipeLogEntry! Entry) -> void
+gView.Pipe.Abstraction.Execution.PipeLogEntry
+gView.Pipe.Abstraction.Execution.PipeLogEntry.<Clone>$() -> gView.Pipe.Abstraction.Execution.PipeLogEntry!
+gView.Pipe.Abstraction.Execution.PipeLogEntry.Deconstruct(out System.DateTimeOffset Timestamp, out Microsoft.Extensions.Logging.LogLevel Level, out string! Message) -> void
+gView.Pipe.Abstraction.Execution.PipeLogEntry.Equals(gView.Pipe.Abstraction.Execution.PipeLogEntry? other) -> bool
+gView.Pipe.Abstraction.Execution.PipeLogEntry.Level.get -> Microsoft.Extensions.Logging.LogLevel
+gView.Pipe.Abstraction.Execution.PipeLogEntry.Level.init -> void
+gView.Pipe.Abstraction.Execution.PipeLogEntry.Message.get -> string!
+gView.Pipe.Abstraction.Execution.PipeLogEntry.Message.init -> void
+gView.Pipe.Abstraction.Execution.PipeLogEntry.PipeLogEntry(System.DateTimeOffset Timestamp, Microsoft.Extensions.Logging.LogLevel Level, string! Message) -> void
+gView.Pipe.Abstraction.Execution.PipeLogEntry.Timestamp.get -> System.DateTimeOffset
+gView.Pipe.Abstraction.Execution.PipeLogEntry.Timestamp.init -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Attempts.get -> int
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Attempts.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Error.get -> string?
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Error.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.FinishedAt.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Execution.PipeNodeRun.FinishedAt.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.HasTruncatedData() -> bool
+gView.Pipe.Abstraction.Execution.PipeNodeRun.InputCounts.get -> System.Collections.Generic.Dictionary<string!, int>!
+gView.Pipe.Abstraction.Execution.PipeNodeRun.InputCounts.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Inputs.get -> System.Collections.Generic.Dictionary<string!, System.Collections.Generic.List<gView.Pipe.Abstraction.Data.PipeItem!>!>?
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Inputs.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.IsInputTruncated(string! port) -> bool
+gView.Pipe.Abstraction.Execution.PipeNodeRun.IsOutputTruncated(string! port) -> bool
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Logs.get -> System.Collections.Generic.List<gView.Pipe.Abstraction.Execution.PipeLogEntry!>!
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Logs.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.NodeId.get -> string!
+gView.Pipe.Abstraction.Execution.PipeNodeRun.NodeId.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.NodeName.get -> string!
+gView.Pipe.Abstraction.Execution.PipeNodeRun.NodeName.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.OutputCounts.get -> System.Collections.Generic.Dictionary<string!, int>!
+gView.Pipe.Abstraction.Execution.PipeNodeRun.OutputCounts.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Outputs.get -> System.Collections.Generic.Dictionary<string!, System.Collections.Generic.List<gView.Pipe.Abstraction.Data.PipeItem!>!>?
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Outputs.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Pinned.get -> bool
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Pinned.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.PipeNodeRun() -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Progress.get -> gView.Pipe.Abstraction.Nodes.PipeNodeProgress?
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Progress.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.StartedAt.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Execution.PipeNodeRun.StartedAt.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Status.get -> gView.Pipe.Abstraction.Execution.PipeNodeRunStatus
+gView.Pipe.Abstraction.Execution.PipeNodeRun.Status.set -> void
+gView.Pipe.Abstraction.Execution.PipeNodeRunStatus
+gView.Pipe.Abstraction.Execution.PipeNodeRunStatus.Canceled = 6 -> gView.Pipe.Abstraction.Execution.PipeNodeRunStatus
+gView.Pipe.Abstraction.Execution.PipeNodeRunStatus.Disabled = 5 -> gView.Pipe.Abstraction.Execution.PipeNodeRunStatus
+gView.Pipe.Abstraction.Execution.PipeNodeRunStatus.Error = 3 -> gView.Pipe.Abstraction.Execution.PipeNodeRunStatus
+gView.Pipe.Abstraction.Execution.PipeNodeRunStatus.Running = 1 -> gView.Pipe.Abstraction.Execution.PipeNodeRunStatus
+gView.Pipe.Abstraction.Execution.PipeNodeRunStatus.Skipped = 4 -> gView.Pipe.Abstraction.Execution.PipeNodeRunStatus
+gView.Pipe.Abstraction.Execution.PipeNodeRunStatus.Success = 2 -> gView.Pipe.Abstraction.Execution.PipeNodeRunStatus
+gView.Pipe.Abstraction.Execution.PipeNodeRunStatus.Waiting = 0 -> gView.Pipe.Abstraction.Execution.PipeNodeRunStatus
+gView.Pipe.Abstraction.Execution.PipeQueueState
+gView.Pipe.Abstraction.Execution.PipeQueueState.Abandoned = 4 -> gView.Pipe.Abstraction.Execution.PipeQueueState
+gView.Pipe.Abstraction.Execution.PipeQueueState.Pending = 0 -> gView.Pipe.Abstraction.Execution.PipeQueueState
+gView.Pipe.Abstraction.Execution.PipeQueueState.Queued = 1 -> gView.Pipe.Abstraction.Execution.PipeQueueState
+gView.Pipe.Abstraction.Execution.PipeQueueState.Rejected = 3 -> gView.Pipe.Abstraction.Execution.PipeQueueState
+gView.Pipe.Abstraction.Execution.PipeQueueState.Started = 2 -> gView.Pipe.Abstraction.Execution.PipeQueueState
+gView.Pipe.Abstraction.Execution.PipeQueueTicket
+gView.Pipe.Abstraction.Execution.PipeQueueTicket.AbandonedToken.get -> System.Threading.CancellationToken
+gView.Pipe.Abstraction.Execution.PipeQueueTicket.MarkQueued() -> bool
+gView.Pipe.Abstraction.Execution.PipeQueueTicket.PipeQueueTicket() -> void
+gView.Pipe.Abstraction.Execution.PipeQueueTicket.Reject() -> bool
+gView.Pipe.Abstraction.Execution.PipeQueueTicket.State.get -> gView.Pipe.Abstraction.Execution.PipeQueueState
+gView.Pipe.Abstraction.Execution.PipeQueueTicket.TryAbandon() -> bool
+gView.Pipe.Abstraction.Execution.PipeQueueTicket.TryStart() -> bool
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.<Clone>$() -> gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo!
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.Deconstruct(out string! ExecutionId, out string! WorkflowId, out string! WorkflowName, out gView.Pipe.Abstraction.Execution.PipeExecutionMode Mode, out gView.Pipe.Abstraction.Execution.PipeExecutionStatus Status, out System.DateTimeOffset StartedAt, out System.DateTimeOffset? FinishedAt, out string? ParentExecutionId, out System.Collections.Generic.IReadOnlyList<string!>! RunningNodes, out gView.Pipe.Abstraction.Execution.PipeLiveLine? LastLine, out int? QueuePosition) -> void
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.Equals(gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo? other) -> bool
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.ExecutionId.get -> string!
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.ExecutionId.init -> void
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.FinishedAt.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.FinishedAt.init -> void
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.IsRunning.get -> bool
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.LastLine.get -> gView.Pipe.Abstraction.Execution.PipeLiveLine?
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.LastLine.init -> void
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.Mode.get -> gView.Pipe.Abstraction.Execution.PipeExecutionMode
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.Mode.init -> void
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.ParentExecutionId.get -> string?
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.ParentExecutionId.init -> void
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.PipeRunningExecutionInfo(string! ExecutionId, string! WorkflowId, string! WorkflowName, gView.Pipe.Abstraction.Execution.PipeExecutionMode Mode, gView.Pipe.Abstraction.Execution.PipeExecutionStatus Status, System.DateTimeOffset StartedAt, System.DateTimeOffset? FinishedAt, string? ParentExecutionId, System.Collections.Generic.IReadOnlyList<string!>! RunningNodes, gView.Pipe.Abstraction.Execution.PipeLiveLine? LastLine, int? QueuePosition = null) -> void
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.QueuePosition.get -> int?
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.QueuePosition.init -> void
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.RunningNodes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.RunningNodes.init -> void
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.StartedAt.get -> System.DateTimeOffset
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.StartedAt.init -> void
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.Status.get -> gView.Pipe.Abstraction.Execution.PipeExecutionStatus
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.Status.init -> void
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.WorkflowId.get -> string!
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.WorkflowId.init -> void
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.WorkflowName.get -> string!
+gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.WorkflowName.init -> void
+gView.Pipe.Abstraction.Expressions.IPipeExpressionEvaluator
+gView.Pipe.Abstraction.Expressions.IPipeExpressionEvaluator.ContainsExpression(string! text) -> bool
+gView.Pipe.Abstraction.Expressions.IPipeExpressionEvaluator.Evaluate(string! template, gView.Pipe.Abstraction.Expressions.PipeExpressionScope! scope) -> System.Text.Json.Nodes.JsonNode?
+gView.Pipe.Abstraction.Expressions.IPipeScriptRunner
+gView.Pipe.Abstraction.Expressions.IPipeScriptRunner.Run(string! code, gView.Pipe.Abstraction.Expressions.PipeExpressionScope! scope, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.Nodes.JsonNode?>? variables = null, System.Action<string!>? log = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Text.Json.Nodes.JsonNode?
+gView.Pipe.Abstraction.Expressions.PipeExpressionException
+gView.Pipe.Abstraction.Expressions.PipeExpressionException.PipeExpressionException(string! message) -> void
+gView.Pipe.Abstraction.Expressions.PipeExpressionException.PipeExpressionException(string! message, System.Exception! innerException) -> void
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.Environment.get -> string!
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.Environment.init -> void
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.ExecutionId.get -> string!
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.ExecutionId.init -> void
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.Input.get -> System.Collections.Generic.IReadOnlyList<System.Text.Json.Nodes.JsonObject!>?
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.Input.init -> void
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.ItemIndex.get -> int
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.ItemIndex.init -> void
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.Json.get -> System.Text.Json.Nodes.JsonObject?
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.Json.init -> void
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.NodeItems.get -> System.Func<string!, System.Collections.Generic.IReadOnlyList<System.Text.Json.Nodes.JsonObject!>?>?
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.NodeItems.init -> void
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.PipeExpressionScope() -> void
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.Set.get -> System.Text.Json.Nodes.JsonObject?
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.Set.init -> void
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.Variables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.Variables.init -> void
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.WorkflowId.get -> string!
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.WorkflowId.init -> void
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.WorkflowName.get -> string!
+gView.Pipe.Abstraction.Expressions.PipeExpressionScope.WorkflowName.init -> void
+gView.Pipe.Abstraction.Files.IPipeFileFormat
+gView.Pipe.Abstraction.Files.IPipeFileFormat.Extension.get -> string!
+gView.Pipe.Abstraction.Files.IPipeFileFormat.IsTable.get -> bool
+gView.Pipe.Abstraction.Files.IPipeFileFormat.Label.get -> string!
+gView.Pipe.Abstraction.Files.IPipeFileFormat.MimeType.get -> string!
+gView.Pipe.Abstraction.Files.IPipeFileFormat.Name.get -> string!
+gView.Pipe.Abstraction.Files.IPipeFileFormat.ReadAsync(System.IO.Stream! content, gView.Pipe.Abstraction.Files.PipeFileFormatOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<System.Text.Json.Nodes.JsonObject!>!>!
+gView.Pipe.Abstraction.Files.IPipeFileFormat.WriteAsync(System.IO.Stream! target, System.Collections.Generic.IReadOnlyList<System.Text.Json.Nodes.JsonObject!>! items, gView.Pipe.Abstraction.Files.PipeFileFormatOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Files.IPipeFileRoots
+gView.Pipe.Abstraction.Files.IPipeFileRoots.Names.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+gView.Pipe.Abstraction.Files.IPipeFileRoots.Resolve(string! root, string! relativePath) -> string!
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.<Clone>$() -> gView.Pipe.Abstraction.Files.PipeFileFormatOptions!
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.AlwaysArray.get -> System.Collections.Generic.IReadOnlyCollection<string!>?
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.AlwaysArray.init -> void
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.Delimiter.get -> string?
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.Delimiter.init -> void
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.Encoding.get -> string?
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.Encoding.init -> void
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.Equals(gView.Pipe.Abstraction.Files.PipeFileFormatOptions? other) -> bool
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.Header.get -> bool
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.Header.init -> void
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.Indent.get -> bool
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.Indent.init -> void
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.ItemElement.get -> string?
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.ItemElement.init -> void
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.PipeFileFormatOptions() -> void
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.RootElement.get -> string?
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.RootElement.init -> void
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.Sheet.get -> string?
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.Sheet.init -> void
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.SheetPerField.get -> string?
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.SheetPerField.init -> void
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.SingleItem.get -> bool
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.SingleItem.init -> void
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.TextField.get -> string?
+gView.Pipe.Abstraction.Files.PipeFileFormatOptions.TextField.init -> void
+gView.Pipe.Abstraction.Nodes.IPipeDynamicPorts
+gView.Pipe.Abstraction.Nodes.IPipeDynamicPorts.GetInputs(System.Text.Json.Nodes.JsonObject! parameters) -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipePort!>!
+gView.Pipe.Abstraction.Nodes.IPipeDynamicPorts.GetOutputs(System.Text.Json.Nodes.JsonObject! parameters) -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipePort!>!
+gView.Pipe.Abstraction.Nodes.IPipeNode
+gView.Pipe.Abstraction.Nodes.IPipeNode.ExecuteAsync(gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Nodes.PipeNodeResult!>!
+gView.Pipe.Abstraction.Nodes.IPipeNode<TParameters>
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.BinaryStore.get -> gView.Pipe.Abstraction.Data.IPipeBinaryStore!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.CreateExpressionScope(gView.Pipe.Abstraction.Data.PipeItem? item = null, int itemIndex = 0) -> gView.Pipe.Abstraction.Expressions.PipeExpressionScope!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.Environment.get -> string!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.ErrorMode.get -> gView.Pipe.Abstraction.Workflows.PipeNodeErrorMode
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.Evaluate(string! template, gView.Pipe.Abstraction.Data.PipeItem? item = null, int itemIndex = 0) -> System.Text.Json.Nodes.JsonNode?
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.ExecuteWorkflowAsync(string! workflowId, System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>! items, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Execution.PipeExecution!>!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.ExecutionId.get -> string!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.GetCredentialAsync(string! credentialId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Credentials.PipeCredential!>!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.GetCredentialAsync<TData>(string! credentialId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TData!>!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.GetInput(string! port = "main") -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.GetParameters<TParameters>(gView.Pipe.Abstraction.Data.PipeItem? item = null, int itemIndex = 0) -> TParameters!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.InputPorts.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.Logger.get -> Microsoft.Extensions.Logging.ILogger!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.NodeId.get -> string!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.NodeName.get -> string!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.RawParameters.get -> System.Text.Json.Nodes.JsonObject!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.ReportProgress(gView.Pipe.Abstraction.Nodes.PipeNodeProgress! progress) -> void
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.Services.get -> System.IServiceProvider!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.Variables.get -> gView.Pipe.Abstraction.Variables.PipeResolvedVariables!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.WorkflowId.get -> string!
+gView.Pipe.Abstraction.Nodes.IPipeNodeContext.WorkflowName.get -> string!
+gView.Pipe.Abstraction.Nodes.IPipeNodeHints
+gView.Pipe.Abstraction.Nodes.IPipeNodeHints.GetHints(System.Text.Json.Nodes.JsonObject! parameters) -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipeNodeHint!>!
+gView.Pipe.Abstraction.Nodes.IPipeNodeMigration
+gView.Pipe.Abstraction.Nodes.IPipeNodeMigration.MigrateParameters(int fromVersion, System.Text.Json.Nodes.JsonObject! parameters) -> System.Text.Json.Nodes.JsonObject!
+gView.Pipe.Abstraction.Nodes.IPipeNodeRegistry
+gView.Pipe.Abstraction.Nodes.IPipeNodeRegistry.Find(System.Guid id) -> gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor?
+gView.Pipe.Abstraction.Nodes.IPipeNodeRegistry.GetHints(gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor! descriptor, System.Text.Json.Nodes.JsonObject! parameters) -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipeNodeHint!>!
+gView.Pipe.Abstraction.Nodes.IPipeNodeRegistry.GetInputs(gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor! descriptor, System.Text.Json.Nodes.JsonObject! parameters) -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipePort!>!
+gView.Pipe.Abstraction.Nodes.IPipeNodeRegistry.GetOutputs(gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor! descriptor, System.Text.Json.Nodes.JsonObject! parameters, gView.Pipe.Abstraction.Workflows.PipeNodeSettings? settings = null) -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipePort!>!
+gView.Pipe.Abstraction.Nodes.IPipeNodeRegistry.GetParameterOptionsAsync(gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor! descriptor, string! parameter, System.Text.Json.Nodes.JsonObject! parameters, bool refresh = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipeParameterOption!>!>!
+gView.Pipe.Abstraction.Nodes.IPipeNodeRegistry.GetTitle(gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor! descriptor, System.Text.Json.Nodes.JsonObject! parameters) -> string?
+gView.Pipe.Abstraction.Nodes.IPipeNodeRegistry.Nodes.get -> System.Collections.Generic.IReadOnlyCollection<gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor!>!
+gView.Pipe.Abstraction.Nodes.IPipeNodeTitle
+gView.Pipe.Abstraction.Nodes.IPipeNodeTitle.GetTitle(System.Text.Json.Nodes.JsonObject! parameters) -> string?
+gView.Pipe.Abstraction.Nodes.IPipeParameterOptions
+gView.Pipe.Abstraction.Nodes.IPipeParameterOptions.GetOptionsAsync(string! parameter, System.Text.Json.Nodes.JsonObject! parameters, bool refresh, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipeParameterOption!>!>!
+gView.Pipe.Abstraction.Nodes.PipeCredentialAttribute
+gView.Pipe.Abstraction.Nodes.PipeCredentialAttribute.CredentialTypeIds.get -> System.Guid[]!
+gView.Pipe.Abstraction.Nodes.PipeCredentialAttribute.PipeCredentialAttribute(params string![]! credentialTypeIds) -> void
+gView.Pipe.Abstraction.Nodes.PipeEnumValueAttribute
+gView.Pipe.Abstraction.Nodes.PipeEnumValueAttribute.Description.get -> string!
+gView.Pipe.Abstraction.Nodes.PipeEnumValueAttribute.Label.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeEnumValueAttribute.Label.set -> void
+gView.Pipe.Abstraction.Nodes.PipeEnumValueAttribute.PipeEnumValueAttribute(string! description) -> void
+gView.Pipe.Abstraction.Nodes.PipeExampleFile
+gView.Pipe.Abstraction.Nodes.PipeExampleFile.<Clone>$() -> gView.Pipe.Abstraction.Nodes.PipeExampleFile!
+gView.Pipe.Abstraction.Nodes.PipeExampleFile.Deconstruct(out string! FileName, out string! MimeType, out string? Text) -> void
+gView.Pipe.Abstraction.Nodes.PipeExampleFile.Equals(gView.Pipe.Abstraction.Nodes.PipeExampleFile? other) -> bool
+gView.Pipe.Abstraction.Nodes.PipeExampleFile.FileName.get -> string!
+gView.Pipe.Abstraction.Nodes.PipeExampleFile.FileName.init -> void
+gView.Pipe.Abstraction.Nodes.PipeExampleFile.MimeType.get -> string!
+gView.Pipe.Abstraction.Nodes.PipeExampleFile.MimeType.init -> void
+gView.Pipe.Abstraction.Nodes.PipeExampleFile.PipeExampleFile(string! FileName, string! MimeType, string? Text) -> void
+gView.Pipe.Abstraction.Nodes.PipeExampleFile.Text.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeExampleFile.Text.init -> void
+gView.Pipe.Abstraction.Nodes.PipeExampleItem
+gView.Pipe.Abstraction.Nodes.PipeExampleItem.Binary.get -> System.Collections.Generic.IReadOnlyDictionary<string!, gView.Pipe.Abstraction.Nodes.PipeExampleFile!>!
+gView.Pipe.Abstraction.Nodes.PipeExampleItem.Binary.init -> void
+gView.Pipe.Abstraction.Nodes.PipeExampleItem.Json.get -> System.Text.Json.Nodes.JsonObject!
+gView.Pipe.Abstraction.Nodes.PipeExampleItem.Json.init -> void
+gView.Pipe.Abstraction.Nodes.PipeExampleItem.PipeExampleItem() -> void
+gView.Pipe.Abstraction.Nodes.PipeFormFieldsAttribute
+gView.Pipe.Abstraction.Nodes.PipeFormFieldsAttribute.PipeFormFieldsAttribute() -> void
+gView.Pipe.Abstraction.Nodes.PipeItemNodeBase<TParameters>
+gView.Pipe.Abstraction.Nodes.PipeItemNodeBase<TParameters>.ExecuteAsync(gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Nodes.PipeNodeResult!>!
+gView.Pipe.Abstraction.Nodes.PipeItemNodeBase<TParameters>.PipeItemNodeBase() -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Category.get -> string!
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Category.set -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Description.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Description.set -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Id.get -> System.Guid
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Inputs.get -> string![]!
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Inputs.set -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Name.get -> string!
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Obsolete.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Obsolete.set -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Outputs.get -> string![]!
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Outputs.set -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.PipeNodeAttribute(string! id, string! name) -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Version.get -> int
+gView.Pipe.Abstraction.Nodes.PipeNodeAttribute.Version.set -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Category.get -> string!
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Category.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Description.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Description.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Examples.get -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipeNodeExample!>!
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Examples.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.HasDynamicPorts.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.HasDynamicPorts.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.HasHints.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.HasHints.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.HasParameterOptions.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.HasParameterOptions.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.HasTitle.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.HasTitle.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Id.get -> System.Guid
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Id.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Inputs.get -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipePort!>!
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Inputs.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.IsTrigger.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.IsTrigger.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Name.get -> string!
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Name.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.NodeType.get -> System.Type!
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.NodeType.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Obsolete.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Obsolete.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Outputs.get -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipePort!>!
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Outputs.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.ParametersType.get -> System.Type?
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.ParametersType.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.PipeNodeDescriptor() -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Source.get -> string!
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Source.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Version.get -> int
+gView.Pipe.Abstraction.Nodes.PipeNodeDescriptor.Version.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeExample
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Description.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Description.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Given.get -> System.Text.Json.Nodes.JsonObject?
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Given.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Ignore.get -> System.Collections.Generic.IReadOnlyList<string!>!
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Ignore.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Input.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipeExampleItem!>!>!
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Input.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Output.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipeExampleItem!>!>!
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Output.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Parameters.get -> System.Text.Json.Nodes.JsonObject!
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Parameters.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.PipeNodeExample() -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Title.get -> string!
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Title.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Verified.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeNodeExample.Verified.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeExamplesAttribute
+gView.Pipe.Abstraction.Nodes.PipeNodeExamplesAttribute.PipeNodeExamplesAttribute(string? resourceName = null) -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeExamplesAttribute.ResourceName.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeNodeHint
+gView.Pipe.Abstraction.Nodes.PipeNodeHint.<Clone>$() -> gView.Pipe.Abstraction.Nodes.PipeNodeHint!
+gView.Pipe.Abstraction.Nodes.PipeNodeHint.Deconstruct(out gView.Pipe.Abstraction.Nodes.PipeNodeHintLevel Level, out string! Message) -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeHint.Equals(gView.Pipe.Abstraction.Nodes.PipeNodeHint? other) -> bool
+gView.Pipe.Abstraction.Nodes.PipeNodeHint.Level.get -> gView.Pipe.Abstraction.Nodes.PipeNodeHintLevel
+gView.Pipe.Abstraction.Nodes.PipeNodeHint.Level.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeHint.Message.get -> string!
+gView.Pipe.Abstraction.Nodes.PipeNodeHint.Message.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeHint.PipeNodeHint(gView.Pipe.Abstraction.Nodes.PipeNodeHintLevel Level, string! Message) -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeHintLevel
+gView.Pipe.Abstraction.Nodes.PipeNodeHintLevel.Info = 0 -> gView.Pipe.Abstraction.Nodes.PipeNodeHintLevel
+gView.Pipe.Abstraction.Nodes.PipeNodeHintLevel.Warning = 1 -> gView.Pipe.Abstraction.Nodes.PipeNodeHintLevel
+gView.Pipe.Abstraction.Nodes.PipeNodeProgress
+gView.Pipe.Abstraction.Nodes.PipeNodeProgress.<Clone>$() -> gView.Pipe.Abstraction.Nodes.PipeNodeProgress!
+gView.Pipe.Abstraction.Nodes.PipeNodeProgress.Deconstruct(out long Done, out long? Total, out string? Text) -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeProgress.Done.get -> long
+gView.Pipe.Abstraction.Nodes.PipeNodeProgress.Done.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeProgress.Equals(gView.Pipe.Abstraction.Nodes.PipeNodeProgress? other) -> bool
+gView.Pipe.Abstraction.Nodes.PipeNodeProgress.Fraction.get -> double?
+gView.Pipe.Abstraction.Nodes.PipeNodeProgress.PipeNodeProgress(long Done, long? Total = null, string? Text = null) -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeProgress.Text.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeNodeProgress.Text.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeProgress.Total.get -> long?
+gView.Pipe.Abstraction.Nodes.PipeNodeProgress.Total.init -> void
+gView.Pipe.Abstraction.Nodes.PipeNodeResult
+gView.Pipe.Abstraction.Nodes.PipeNodeResult.Outputs.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>!>!
+gView.Pipe.Abstraction.Nodes.PipeNodeResult.PipeNodeResult(System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>!>! outputs) -> void
+gView.Pipe.Abstraction.Nodes.PipeOptionsAttribute
+gView.Pipe.Abstraction.Nodes.PipeOptionsAttribute.AllowCustomValue.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeOptionsAttribute.AllowCustomValue.set -> void
+gView.Pipe.Abstraction.Nodes.PipeOptionsAttribute.PipeOptionsAttribute() -> void
+gView.Pipe.Abstraction.Nodes.PipeOptionsAttribute.Refreshable.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeOptionsAttribute.Refreshable.set -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Advanced.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Advanced.set -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Code.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Code.set -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.CodeLanguage.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.CodeLanguage.set -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Description.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Description.set -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Expressions.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Expressions.set -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Label.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Label.set -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Multiline.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Multiline.set -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Order.get -> int
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Order.set -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.PipeParameterAttribute() -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Placeholder.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.Placeholder.set -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.ShowWhen.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.ShowWhen.set -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.ShowWhenValues.get -> string![]?
+gView.Pipe.Abstraction.Nodes.PipeParameterAttribute.ShowWhenValues.set -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterOption
+gView.Pipe.Abstraction.Nodes.PipeParameterOption.<Clone>$() -> gView.Pipe.Abstraction.Nodes.PipeParameterOption!
+gView.Pipe.Abstraction.Nodes.PipeParameterOption.Deconstruct(out string! Value, out string? Label, out string? Description) -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterOption.Description.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeParameterOption.Description.init -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterOption.Equals(gView.Pipe.Abstraction.Nodes.PipeParameterOption? other) -> bool
+gView.Pipe.Abstraction.Nodes.PipeParameterOption.Label.get -> string?
+gView.Pipe.Abstraction.Nodes.PipeParameterOption.Label.init -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterOption.PipeParameterOption(string! Value, string? Label = null, string? Description = null) -> void
+gView.Pipe.Abstraction.Nodes.PipeParameterOption.Value.get -> string!
+gView.Pipe.Abstraction.Nodes.PipeParameterOption.Value.init -> void
+gView.Pipe.Abstraction.Nodes.PipePort
+gView.Pipe.Abstraction.Nodes.PipePort.<Clone>$() -> gView.Pipe.Abstraction.Nodes.PipePort!
+gView.Pipe.Abstraction.Nodes.PipePort.Deconstruct(out string! Name, out string? Label) -> void
+gView.Pipe.Abstraction.Nodes.PipePort.Equals(gView.Pipe.Abstraction.Nodes.PipePort? other) -> bool
+gView.Pipe.Abstraction.Nodes.PipePort.Label.get -> string?
+gView.Pipe.Abstraction.Nodes.PipePort.Label.init -> void
+gView.Pipe.Abstraction.Nodes.PipePort.Name.get -> string!
+gView.Pipe.Abstraction.Nodes.PipePort.Name.init -> void
+gView.Pipe.Abstraction.Nodes.PipePort.PipePort(string! Name, string? Label = null) -> void
+gView.Pipe.Abstraction.Nodes.PipePorts
+gView.Pipe.Abstraction.Nodes.PipeSelection
+gView.Pipe.Abstraction.Nodes.PipeSelection.Enabled.get -> bool
+gView.Pipe.Abstraction.Nodes.PipeSelection.Enabled.set -> void
+gView.Pipe.Abstraction.Nodes.PipeSelection.PipeSelection() -> void
+gView.Pipe.Abstraction.Nodes.PipeSelection.Value.get -> string!
+gView.Pipe.Abstraction.Nodes.PipeSelection.Value.set -> void
+gView.Pipe.Abstraction.Nodes.PipeWorkflowReferenceAttribute
+gView.Pipe.Abstraction.Nodes.PipeWorkflowReferenceAttribute.PipeWorkflowReferenceAttribute() -> void
+gView.Pipe.Abstraction.PipeException
+gView.Pipe.Abstraction.PipeException.PipeException(string! message) -> void
+gView.Pipe.Abstraction.PipeException.PipeException(string! message, System.Exception! innerException) -> void
+gView.Pipe.Abstraction.PipeNodeException
+gView.Pipe.Abstraction.PipeNodeException.Items.get -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>!
+gView.Pipe.Abstraction.PipeNodeException.PipeNodeException(string! message, System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>! items) -> void
+gView.Pipe.Abstraction.Plugins.IPipePluginStartup
+gView.Pipe.Abstraction.Plugins.IPipePluginStartup.ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
+gView.Pipe.Abstraction.Portal.PipeForm
+gView.Pipe.Abstraction.Portal.PipeForm.Fields.get -> System.Collections.Generic.List<gView.Pipe.Abstraction.Portal.PipeFormField!>!
+gView.Pipe.Abstraction.Portal.PipeForm.Fields.set -> void
+gView.Pipe.Abstraction.Portal.PipeForm.PipeForm() -> void
+gView.Pipe.Abstraction.Portal.PipeForm.Validate(System.Text.Json.Nodes.JsonObject? values) -> (System.Text.Json.Nodes.JsonObject! Item, System.Collections.Generic.Dictionary<string!, string!>! Problems)
+gView.Pipe.Abstraction.Portal.PipeFormField
+gView.Pipe.Abstraction.Portal.PipeFormField.Default.get -> System.Text.Json.Nodes.JsonNode?
+gView.Pipe.Abstraction.Portal.PipeFormField.Default.set -> void
+gView.Pipe.Abstraction.Portal.PipeFormField.Description.get -> string?
+gView.Pipe.Abstraction.Portal.PipeFormField.Description.set -> void
+gView.Pipe.Abstraction.Portal.PipeFormField.Label.get -> string!
+gView.Pipe.Abstraction.Portal.PipeFormField.Label.set -> void
+gView.Pipe.Abstraction.Portal.PipeFormField.Name.get -> string!
+gView.Pipe.Abstraction.Portal.PipeFormField.Name.set -> void
+gView.Pipe.Abstraction.Portal.PipeFormField.Options.get -> System.Collections.Generic.List<string!>!
+gView.Pipe.Abstraction.Portal.PipeFormField.Options.set -> void
+gView.Pipe.Abstraction.Portal.PipeFormField.Pattern.get -> string?
+gView.Pipe.Abstraction.Portal.PipeFormField.Pattern.set -> void
+gView.Pipe.Abstraction.Portal.PipeFormField.PatternMessage.get -> string?
+gView.Pipe.Abstraction.Portal.PipeFormField.PatternMessage.set -> void
+gView.Pipe.Abstraction.Portal.PipeFormField.PipeFormField() -> void
+gView.Pipe.Abstraction.Portal.PipeFormField.Placeholder.get -> string?
+gView.Pipe.Abstraction.Portal.PipeFormField.Placeholder.set -> void
+gView.Pipe.Abstraction.Portal.PipeFormField.Required.get -> bool
+gView.Pipe.Abstraction.Portal.PipeFormField.Required.set -> void
+gView.Pipe.Abstraction.Portal.PipeFormField.Type.get -> gView.Pipe.Abstraction.Portal.PipeFormFieldType
+gView.Pipe.Abstraction.Portal.PipeFormField.Type.set -> void
+gView.Pipe.Abstraction.Portal.PipeFormFieldType
+gView.Pipe.Abstraction.Portal.PipeFormFieldType.Boolean = 3 -> gView.Pipe.Abstraction.Portal.PipeFormFieldType
+gView.Pipe.Abstraction.Portal.PipeFormFieldType.Choice = 5 -> gView.Pipe.Abstraction.Portal.PipeFormFieldType
+gView.Pipe.Abstraction.Portal.PipeFormFieldType.Date = 4 -> gView.Pipe.Abstraction.Portal.PipeFormFieldType
+gView.Pipe.Abstraction.Portal.PipeFormFieldType.MultilineText = 1 -> gView.Pipe.Abstraction.Portal.PipeFormFieldType
+gView.Pipe.Abstraction.Portal.PipeFormFieldType.Number = 2 -> gView.Pipe.Abstraction.Portal.PipeFormFieldType
+gView.Pipe.Abstraction.Portal.PipeFormFieldType.Password = 6 -> gView.Pipe.Abstraction.Portal.PipeFormFieldType
+gView.Pipe.Abstraction.Portal.PipeFormFieldType.Text = 0 -> gView.Pipe.Abstraction.Portal.PipeFormFieldType
+gView.Pipe.Abstraction.Portal.PipePortalAccess
+gView.Pipe.Abstraction.Portal.PipeResultView
+gView.Pipe.Abstraction.Portal.PipeResultView.Columns.get -> System.Collections.Generic.List<string!>?
+gView.Pipe.Abstraction.Portal.PipeResultView.Columns.set -> void
+gView.Pipe.Abstraction.Portal.PipeResultView.ErrorMessage.get -> string?
+gView.Pipe.Abstraction.Portal.PipeResultView.ErrorMessage.set -> void
+gView.Pipe.Abstraction.Portal.PipeResultView.Kind.get -> string!
+gView.Pipe.Abstraction.Portal.PipeResultView.Kind.set -> void
+gView.Pipe.Abstraction.Portal.PipeResultView.PipeResultView() -> void
+gView.Pipe.Abstraction.Portal.PipeResultView.Rows.get -> System.Collections.Generic.List<System.Collections.Generic.List<string?>!>?
+gView.Pipe.Abstraction.Portal.PipeResultView.Rows.set -> void
+gView.Pipe.Abstraction.Portal.PipeResultView.Text.get -> string?
+gView.Pipe.Abstraction.Portal.PipeResultView.Text.set -> void
+gView.Pipe.Abstraction.Portal.PipeResultView.Title.get -> string?
+gView.Pipe.Abstraction.Portal.PipeResultView.Title.set -> void
+gView.Pipe.Abstraction.Secrets.IPipeSecretProvider
+gView.Pipe.Abstraction.Secrets.IPipeSecretProvider.GetAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
+gView.Pipe.Abstraction.Secrets.IPipeSecretProviderFactory
+gView.Pipe.Abstraction.Secrets.IPipeSecretProviderFactory.Create(string! sourceName, System.Collections.Generic.IReadOnlyDictionary<string!, string?>! settings) -> gView.Pipe.Abstraction.Secrets.IPipeSecretProvider!
+gView.Pipe.Abstraction.Secrets.IPipeSecretProviderFactory.Type.get -> string!
+gView.Pipe.Abstraction.Secrets.IPipeSecretResolver
+gView.Pipe.Abstraction.Secrets.IPipeSecretResolver.CheckAsync(gView.Pipe.Abstraction.Secrets.PipeSecretReference! reference, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Secrets.PipeSecretCheck!>!
+gView.Pipe.Abstraction.Secrets.IPipeSecretResolver.ResolveAsync(gView.Pipe.Abstraction.Secrets.PipeSecretReference! reference, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+gView.Pipe.Abstraction.Secrets.IPipeSecretResolver.Sources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+gView.Pipe.Abstraction.Secrets.PipeSecretCheck
+gView.Pipe.Abstraction.Secrets.PipeSecretCheck.<Clone>$() -> gView.Pipe.Abstraction.Secrets.PipeSecretCheck!
+gView.Pipe.Abstraction.Secrets.PipeSecretCheck.Deconstruct(out bool Found, out string? Error) -> void
+gView.Pipe.Abstraction.Secrets.PipeSecretCheck.Equals(gView.Pipe.Abstraction.Secrets.PipeSecretCheck? other) -> bool
+gView.Pipe.Abstraction.Secrets.PipeSecretCheck.Error.get -> string?
+gView.Pipe.Abstraction.Secrets.PipeSecretCheck.Error.init -> void
+gView.Pipe.Abstraction.Secrets.PipeSecretCheck.Found.get -> bool
+gView.Pipe.Abstraction.Secrets.PipeSecretCheck.Found.init -> void
+gView.Pipe.Abstraction.Secrets.PipeSecretCheck.PipeSecretCheck(bool Found, string? Error = null) -> void
+gView.Pipe.Abstraction.Secrets.PipeSecretReference
+gView.Pipe.Abstraction.Secrets.PipeSecretReference.<Clone>$() -> gView.Pipe.Abstraction.Secrets.PipeSecretReference!
+gView.Pipe.Abstraction.Secrets.PipeSecretReference.Deconstruct(out string! Source, out string! Name) -> void
+gView.Pipe.Abstraction.Secrets.PipeSecretReference.Equals(gView.Pipe.Abstraction.Secrets.PipeSecretReference? other) -> bool
+gView.Pipe.Abstraction.Secrets.PipeSecretReference.Name.get -> string!
+gView.Pipe.Abstraction.Secrets.PipeSecretReference.Name.init -> void
+gView.Pipe.Abstraction.Secrets.PipeSecretReference.PipeSecretReference(string! Source, string! Name) -> void
+gView.Pipe.Abstraction.Secrets.PipeSecretReference.Source.get -> string!
+gView.Pipe.Abstraction.Secrets.PipeSecretReference.Source.init -> void
+gView.Pipe.Abstraction.Security.IPipeApiKeyStore
+gView.Pipe.Abstraction.Security.IPipeApiKeyStore.DeleteAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Security.IPipeApiKeyStore.FindByHashAsync(string! hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Security.PipeApiKey?>!
+gView.Pipe.Abstraction.Security.IPipeApiKeyStore.ListAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Security.PipeApiKey!>!>!
+gView.Pipe.Abstraction.Security.IPipeApiKeyStore.SaveAsync(gView.Pipe.Abstraction.Security.PipeApiKey! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Security.PipeApiKey
+gView.Pipe.Abstraction.Security.PipeApiKey.Covers(string? groupId) -> bool
+gView.Pipe.Abstraction.Security.PipeApiKey.CreatedAt.get -> System.DateTimeOffset
+gView.Pipe.Abstraction.Security.PipeApiKey.CreatedAt.set -> void
+gView.Pipe.Abstraction.Security.PipeApiKey.CreatedBy.get -> string?
+gView.Pipe.Abstraction.Security.PipeApiKey.CreatedBy.set -> void
+gView.Pipe.Abstraction.Security.PipeApiKey.ExpiresAt.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Security.PipeApiKey.ExpiresAt.set -> void
+gView.Pipe.Abstraction.Security.PipeApiKey.Groups.get -> System.Collections.Generic.List<string!>?
+gView.Pipe.Abstraction.Security.PipeApiKey.Groups.set -> void
+gView.Pipe.Abstraction.Security.PipeApiKey.Hash.get -> string!
+gView.Pipe.Abstraction.Security.PipeApiKey.Hash.set -> void
+gView.Pipe.Abstraction.Security.PipeApiKey.Id.get -> string!
+gView.Pipe.Abstraction.Security.PipeApiKey.Id.set -> void
+gView.Pipe.Abstraction.Security.PipeApiKey.IsExpired(System.DateTimeOffset now) -> bool
+gView.Pipe.Abstraction.Security.PipeApiKey.LastUsedAt.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Security.PipeApiKey.LastUsedAt.set -> void
+gView.Pipe.Abstraction.Security.PipeApiKey.Name.get -> string!
+gView.Pipe.Abstraction.Security.PipeApiKey.Name.set -> void
+gView.Pipe.Abstraction.Security.PipeApiKey.PipeApiKey() -> void
+gView.Pipe.Abstraction.Security.PipeApiKey.Prefix.get -> string!
+gView.Pipe.Abstraction.Security.PipeApiKey.Prefix.set -> void
+gView.Pipe.Abstraction.Security.PipeApiKey.Rights.get -> gView.Pipe.Abstraction.Security.PipeApiRights
+gView.Pipe.Abstraction.Security.PipeApiKey.Rights.set -> void
+gView.Pipe.Abstraction.Security.PipeApiKeys
+gView.Pipe.Abstraction.Security.PipeApiRights
+gView.Pipe.Abstraction.Security.PipeApiRights.Deploy = 4 -> gView.Pipe.Abstraction.Security.PipeApiRights
+gView.Pipe.Abstraction.Security.PipeApiRights.None = 0 -> gView.Pipe.Abstraction.Security.PipeApiRights
+gView.Pipe.Abstraction.Security.PipeApiRights.Portal = 8 -> gView.Pipe.Abstraction.Security.PipeApiRights
+gView.Pipe.Abstraction.Security.PipeApiRights.Read = 1 -> gView.Pipe.Abstraction.Security.PipeApiRights
+gView.Pipe.Abstraction.Security.PipeApiRights.Run = 2 -> gView.Pipe.Abstraction.Security.PipeApiRights
+gView.Pipe.Abstraction.Serialization.PipeJson
+gView.Pipe.Abstraction.Storage.IPipeCredentialStore
+gView.Pipe.Abstraction.Storage.IPipeCredentialStore.DeleteAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Storage.IPipeCredentialStore.GetAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Credentials.PipeCredential?>!
+gView.Pipe.Abstraction.Storage.IPipeCredentialStore.ListAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Credentials.PipeCredentialInfo!>!>!
+gView.Pipe.Abstraction.Storage.IPipeCredentialStore.SaveAsync(gView.Pipe.Abstraction.Credentials.PipeCredential! credential, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Storage.IPipeExecutionStore
+gView.Pipe.Abstraction.Storage.IPipeExecutionStore.GetAsync(string! workflowId, string! executionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Execution.PipeExecution?>!
+gView.Pipe.Abstraction.Storage.IPipeExecutionStore.ListAsync(string! workflowId, int maxCount = 50, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Execution.PipeExecution!>!>!
+gView.Pipe.Abstraction.Storage.IPipeExecutionStore.PruneAsync(string! workflowId, int keep, System.DateTimeOffset? olderThan = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Storage.IPipeExecutionStore.QueryAsync(gView.Pipe.Abstraction.Execution.PipeExecutionQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Execution.PipeExecutionSummary!>!>!
+gView.Pipe.Abstraction.Storage.IPipeExecutionStore.SaveAsync(gView.Pipe.Abstraction.Execution.PipeExecution! execution, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Storage.IPipeVariableStore
+gView.Pipe.Abstraction.Storage.IPipeVariableStore.ListAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Variables.PipeVariable!>!>!
+gView.Pipe.Abstraction.Storage.IPipeVariableStore.SaveAsync(System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Variables.PipeVariable!>! variables, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowGroupStore
+gView.Pipe.Abstraction.Storage.IPipeWorkflowGroupStore.DeleteAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowGroupStore.GetAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup?>!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowGroupStore.ListAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup!>!>!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowGroupStore.SaveAsync(gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup! group, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowHealthStore
+gView.Pipe.Abstraction.Storage.IPipeWorkflowHealthStore.DeleteAsync(string! workflowId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowHealthStore.GetAsync(string! workflowId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth?>!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowHealthStore.SaveAsync(gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth! health, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowStore
+gView.Pipe.Abstraction.Storage.IPipeWorkflowStore.DeleteAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowStore.GetAsync(string! id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Workflows.PipeWorkflow?>!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowStore.ListAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Workflows.PipeWorkflow!>!>!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowStore.SaveAsync(gView.Pipe.Abstraction.Workflows.PipeWorkflow! workflow, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowVersionStore
+gView.Pipe.Abstraction.Storage.IPipeWorkflowVersionStore.GetAsync(string! workflowId, string! versionId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Workflows.PipeWorkflow?>!
+gView.Pipe.Abstraction.Storage.IPipeWorkflowVersionStore.ListAsync(string! workflowId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Storage.PipeWorkflowVersionInfo!>!>!
+gView.Pipe.Abstraction.Storage.PipeWorkflowVersionInfo
+gView.Pipe.Abstraction.Storage.PipeWorkflowVersionInfo.Id.get -> string!
+gView.Pipe.Abstraction.Storage.PipeWorkflowVersionInfo.Id.set -> void
+gView.Pipe.Abstraction.Storage.PipeWorkflowVersionInfo.PipeWorkflowVersionInfo() -> void
+gView.Pipe.Abstraction.Storage.PipeWorkflowVersionInfo.SavedAt.get -> System.DateTimeOffset
+gView.Pipe.Abstraction.Storage.PipeWorkflowVersionInfo.SavedAt.set -> void
+gView.Pipe.Abstraction.Storage.PipeWorkflowVersionInfo.Summary.get -> string!
+gView.Pipe.Abstraction.Storage.PipeWorkflowVersionInfo.Summary.set -> void
+gView.Pipe.Abstraction.Triggers.IPipeErrorTrigger
+gView.Pipe.Abstraction.Triggers.IPipeFormTrigger
+gView.Pipe.Abstraction.Triggers.IPipeFormTrigger.GetForm(System.Text.Json.Nodes.JsonObject! parameters) -> gView.Pipe.Abstraction.Portal.PipeForm!
+gView.Pipe.Abstraction.Triggers.IPipeRecoveryTrigger
+gView.Pipe.Abstraction.Triggers.IPipeResultNode
+gView.Pipe.Abstraction.Triggers.IPipeSubWorkflowTrigger
+gView.Pipe.Abstraction.Triggers.IPipeTriggerContext
+gView.Pipe.Abstraction.Triggers.IPipeTriggerContext.FireAsync(System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Data.PipeItem!>! items, System.Threading.CancellationToken cancellationToken, gView.Pipe.Abstraction.Triggers.PipeTriggerFireOptions? options = null) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Execution.PipeExecution?>!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerContext.GetCredentialAsync(string! credentialId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Credentials.PipeCredential!>!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerContext.GetParameters<TParameters>() -> TParameters!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerContext.Host.get -> gView.Pipe.Abstraction.Triggers.IPipeTriggerHost!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerContext.Logger.get -> Microsoft.Extensions.Logging.ILogger!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerContext.NodeId.get -> string!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerContext.NodeName.get -> string!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerContext.SelectableEnvironments.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerContext.WorkflowId.get -> string!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerContext.WorkflowName.get -> string!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerHost
+gView.Pipe.Abstraction.Triggers.IPipeTriggerHost.RegisterSchedule(string! cronExpression, System.TimeZoneInfo! timeZone, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! callback) -> System.IDisposable!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerHost.RegisterWebhook(gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration! registration) -> System.IDisposable!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerManager
+gView.Pipe.Abstraction.Triggers.IPipeTriggerManager.ActivateAsync(gView.Pipe.Abstraction.Workflows.PipeWorkflow! workflow, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerManager.DeactivateAsync(string! workflowId) -> System.Threading.Tasks.Task!
+gView.Pipe.Abstraction.Triggers.IPipeTriggerManager.IsActive(string! workflowId) -> bool
+gView.Pipe.Abstraction.Triggers.IPipeTriggerNode
+gView.Pipe.Abstraction.Triggers.IPipeTriggerNode.ActivateAsync(gView.Pipe.Abstraction.Triggers.IPipeTriggerContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.IAsyncDisposable?>!
+gView.Pipe.Abstraction.Triggers.IPipeWebhookRouter
+gView.Pipe.Abstraction.Triggers.IPipeWebhookRouter.HandleAsync(gView.Pipe.Abstraction.Triggers.PipeWebhookRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Triggers.PipeWebhookResponse!>!
+gView.Pipe.Abstraction.Triggers.PipeTriggerFireOptions
+gView.Pipe.Abstraction.Triggers.PipeTriggerFireOptions.BinaryContent.get -> System.Collections.Generic.IReadOnlyDictionary<string!, byte[]!>?
+gView.Pipe.Abstraction.Triggers.PipeTriggerFireOptions.BinaryContent.init -> void
+gView.Pipe.Abstraction.Triggers.PipeTriggerFireOptions.Environment.get -> string?
+gView.Pipe.Abstraction.Triggers.PipeTriggerFireOptions.Environment.init -> void
+gView.Pipe.Abstraction.Triggers.PipeTriggerFireOptions.ExecutionId.get -> string?
+gView.Pipe.Abstraction.Triggers.PipeTriggerFireOptions.ExecutionId.init -> void
+gView.Pipe.Abstraction.Triggers.PipeTriggerFireOptions.PipeTriggerFireOptions() -> void
+gView.Pipe.Abstraction.Triggers.PipeTriggerFireOptions.QueueTicket.get -> gView.Pipe.Abstraction.Execution.PipeQueueTicket?
+gView.Pipe.Abstraction.Triggers.PipeTriggerFireOptions.QueueTicket.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile.<Clone>$() -> gView.Pipe.Abstraction.Triggers.PipeWebhookFile!
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile.Content.get -> byte[]!
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile.Content.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile.ContentType.get -> string!
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile.ContentType.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile.Deconstruct(out string! FieldName, out string! FileName, out string! ContentType, out byte[]! Content) -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile.Equals(gView.Pipe.Abstraction.Triggers.PipeWebhookFile? other) -> bool
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile.FieldName.get -> string!
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile.FieldName.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile.FileName.get -> string!
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile.FileName.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookFile.PipeWebhookFile(string! FieldName, string! FileName, string! ContentType, byte[]! Content) -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookPaths
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.<Clone>$() -> gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration!
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.Deconstruct(out string! Path, out string! Method, out string! WorkflowId, out string! WorkflowName, out string! NodeName, out System.Func<gView.Pipe.Abstraction.Triggers.PipeWebhookRequest!, System.Threading.CancellationToken, System.Threading.Tasks.Task<gView.Pipe.Abstraction.Triggers.PipeWebhookResponse!>!>! Handler) -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.Equals(gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration? other) -> bool
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.Handler.get -> System.Func<gView.Pipe.Abstraction.Triggers.PipeWebhookRequest!, System.Threading.CancellationToken, System.Threading.Tasks.Task<gView.Pipe.Abstraction.Triggers.PipeWebhookResponse!>!>!
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.Handler.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.Method.get -> string!
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.Method.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.NodeName.get -> string!
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.NodeName.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.Path.get -> string!
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.Path.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.PipeWebhookRegistration(string! Path, string! Method, string! WorkflowId, string! WorkflowName, string! NodeName, System.Func<gView.Pipe.Abstraction.Triggers.PipeWebhookRequest!, System.Threading.CancellationToken, System.Threading.Tasks.Task<gView.Pipe.Abstraction.Triggers.PipeWebhookResponse!>!>! Handler) -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.WorkflowId.get -> string!
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.WorkflowId.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.WorkflowName.get -> string!
+gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.WorkflowName.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.Body.get -> System.Text.Json.Nodes.JsonNode?
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.Body.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.ContentType.get -> string?
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.ContentType.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.Files.get -> System.Collections.Generic.List<gView.Pipe.Abstraction.Triggers.PipeWebhookFile!>!
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.Files.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.Headers.get -> System.Collections.Generic.Dictionary<string!, string!>!
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.Headers.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.Method.get -> string!
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.Method.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.Path.get -> string!
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.Path.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.PipeWebhookRequest() -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.Query.get -> System.Collections.Generic.Dictionary<string!, string!>!
+gView.Pipe.Abstraction.Triggers.PipeWebhookRequest.Query.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookResponse
+gView.Pipe.Abstraction.Triggers.PipeWebhookResponse.Body.get -> System.Text.Json.Nodes.JsonNode?
+gView.Pipe.Abstraction.Triggers.PipeWebhookResponse.Body.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookResponse.Headers.get -> System.Collections.Generic.Dictionary<string!, string!>!
+gView.Pipe.Abstraction.Triggers.PipeWebhookResponse.Headers.init -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookResponse.PipeWebhookResponse() -> void
+gView.Pipe.Abstraction.Triggers.PipeWebhookResponse.StatusCode.get -> int
+gView.Pipe.Abstraction.Triggers.PipeWebhookResponse.StatusCode.init -> void
+gView.Pipe.Abstraction.Users.IPipeAuthorization
+gView.Pipe.Abstraction.Users.IPipeAuthorization.GetRolesAsync() -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Users.PipeUserRoles!>!
+gView.Pipe.Abstraction.Users.PipePermission
+gView.Pipe.Abstraction.Users.PipePermission.Administer = 3 -> gView.Pipe.Abstraction.Users.PipePermission
+gView.Pipe.Abstraction.Users.PipePermission.Edit = 2 -> gView.Pipe.Abstraction.Users.PipePermission
+gView.Pipe.Abstraction.Users.PipePermission.Run = 1 -> gView.Pipe.Abstraction.Users.PipePermission
+gView.Pipe.Abstraction.Users.PipePermission.View = 0 -> gView.Pipe.Abstraction.Users.PipePermission
+gView.Pipe.Abstraction.Users.PipeRole
+gView.Pipe.Abstraction.Users.PipeRole.Admin = 4 -> gView.Pipe.Abstraction.Users.PipeRole
+gView.Pipe.Abstraction.Users.PipeRole.Editor = 3 -> gView.Pipe.Abstraction.Users.PipeRole
+gView.Pipe.Abstraction.Users.PipeRole.Operator = 2 -> gView.Pipe.Abstraction.Users.PipeRole
+gView.Pipe.Abstraction.Users.PipeRole.Viewer = 1 -> gView.Pipe.Abstraction.Users.PipeRole
+gView.Pipe.Abstraction.Users.PipeUserRoles
+gView.Pipe.Abstraction.Users.PipeUserRoles.<Clone>$() -> gView.Pipe.Abstraction.Users.PipeUserRoles!
+gView.Pipe.Abstraction.Users.PipeUserRoles.Can(gView.Pipe.Abstraction.Users.PipePermission permission, string? groupId = null) -> bool
+gView.Pipe.Abstraction.Users.PipeUserRoles.Deconstruct(out gView.Pipe.Abstraction.Users.PipeRole Global, out System.Collections.Generic.IReadOnlyDictionary<string!, gView.Pipe.Abstraction.Users.PipeRole>! Groups) -> void
+gView.Pipe.Abstraction.Users.PipeUserRoles.Equals(gView.Pipe.Abstraction.Users.PipeUserRoles? other) -> bool
+gView.Pipe.Abstraction.Users.PipeUserRoles.Global.get -> gView.Pipe.Abstraction.Users.PipeRole
+gView.Pipe.Abstraction.Users.PipeUserRoles.Global.init -> void
+gView.Pipe.Abstraction.Users.PipeUserRoles.Groups.get -> System.Collections.Generic.IReadOnlyDictionary<string!, gView.Pipe.Abstraction.Users.PipeRole>!
+gView.Pipe.Abstraction.Users.PipeUserRoles.Groups.init -> void
+gView.Pipe.Abstraction.Users.PipeUserRoles.PipeUserRoles(gView.Pipe.Abstraction.Users.PipeRole Global, System.Collections.Generic.IReadOnlyDictionary<string!, gView.Pipe.Abstraction.Users.PipeRole>! Groups) -> void
+gView.Pipe.Abstraction.Users.PipeUserRoles.Role(string? groupId = null) -> gView.Pipe.Abstraction.Users.PipeRole
+gView.Pipe.Abstraction.Users.PipeUserRoles.UserName.get -> string?
+gView.Pipe.Abstraction.Users.PipeUserRoles.UserName.init -> void
+gView.Pipe.Abstraction.Variables.IPipeEnvironments
+gView.Pipe.Abstraction.Variables.IPipeEnvironments.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+gView.Pipe.Abstraction.Variables.IPipeEnvironments.GetInstanceVariablesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Variables.PipeVariable!>!>!
+gView.Pipe.Abstraction.Variables.IPipeEnvironments.Instance.get -> string!
+gView.Pipe.Abstraction.Variables.IPipeEnvironments.Resolve(gView.Pipe.Abstraction.Workflows.PipeWorkflow! workflow, gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup? group) -> gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment!
+gView.Pipe.Abstraction.Variables.IPipeEnvironments.ResolveAsync(gView.Pipe.Abstraction.Workflows.PipeWorkflow! workflow, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment!>!
+gView.Pipe.Abstraction.Variables.IPipeEnvironments.ResolveVariablesAsync(gView.Pipe.Abstraction.Workflows.PipeWorkflow! workflow, string! environment, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Variables.PipeResolvedVariables!>!
+gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment
+gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.<Clone>$() -> gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment!
+gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.Deconstruct(out string! Name, out gView.Pipe.Abstraction.Variables.PipeEnvironmentSource Source, out string? SourceName) -> void
+gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.Equals(gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment? other) -> bool
+gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.Name.get -> string!
+gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.Name.init -> void
+gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.PipeEffectiveEnvironment(string! Name, gView.Pipe.Abstraction.Variables.PipeEnvironmentSource Source, string? SourceName = null) -> void
+gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.Source.get -> gView.Pipe.Abstraction.Variables.PipeEnvironmentSource
+gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.Source.init -> void
+gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.SourceName.get -> string?
+gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.SourceName.init -> void
+gView.Pipe.Abstraction.Variables.PipeEnvironments
+gView.Pipe.Abstraction.Variables.PipeEnvironmentSource
+gView.Pipe.Abstraction.Variables.PipeEnvironmentSource.Group = 1 -> gView.Pipe.Abstraction.Variables.PipeEnvironmentSource
+gView.Pipe.Abstraction.Variables.PipeEnvironmentSource.Instance = 0 -> gView.Pipe.Abstraction.Variables.PipeEnvironmentSource
+gView.Pipe.Abstraction.Variables.PipeEnvironmentSource.Workflow = 2 -> gView.Pipe.Abstraction.Variables.PipeEnvironmentSource
+gView.Pipe.Abstraction.Variables.PipeResolvedVariables
+gView.Pipe.Abstraction.Variables.PipeResolvedVariables.AddSecretValue(string! value) -> void
+gView.Pipe.Abstraction.Variables.PipeResolvedVariables.PipeResolvedVariables() -> void
+gView.Pipe.Abstraction.Variables.PipeResolvedVariables.Secrets.get -> System.Collections.Generic.IReadOnlySet<string!>!
+gView.Pipe.Abstraction.Variables.PipeResolvedVariables.Secrets.init -> void
+gView.Pipe.Abstraction.Variables.PipeResolvedVariables.SecretValues.get -> System.Collections.Generic.IEnumerable<string!>!
+gView.Pipe.Abstraction.Variables.PipeResolvedVariables.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+gView.Pipe.Abstraction.Variables.PipeResolvedVariables.Values.init -> void
+gView.Pipe.Abstraction.Variables.PipeVariable
+gView.Pipe.Abstraction.Variables.PipeVariable.Name.get -> string!
+gView.Pipe.Abstraction.Variables.PipeVariable.Name.set -> void
+gView.Pipe.Abstraction.Variables.PipeVariable.PipeVariable() -> void
+gView.Pipe.Abstraction.Variables.PipeVariable.Secret.get -> bool
+gView.Pipe.Abstraction.Variables.PipeVariable.Secret.set -> void
+gView.Pipe.Abstraction.Variables.PipeVariable.Values.get -> System.Collections.Generic.Dictionary<string!, string!>!
+gView.Pipe.Abstraction.Variables.PipeVariable.Values.set -> void
+gView.Pipe.Abstraction.Variables.PipeVariableNames
+gView.Pipe.Abstraction.Workflows.IPipeErrorWorkflows
+gView.Pipe.Abstraction.Workflows.IPipeErrorWorkflows.Instance.get -> string?
+gView.Pipe.Abstraction.Workflows.IPipeErrorWorkflows.Resolve(gView.Pipe.Abstraction.Workflows.PipeWorkflow! workflow, gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup? group) -> gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow!
+gView.Pipe.Abstraction.Workflows.IPipeWorkflowValidator
+gView.Pipe.Abstraction.Workflows.IPipeWorkflowValidator.ValidateAsync(gView.Pipe.Abstraction.Workflows.PipeWorkflow! workflow, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation!>!
+gView.Pipe.Abstraction.Workflows.PipeConnection
+gView.Pipe.Abstraction.Workflows.PipeConnection.PipeConnection() -> void
+gView.Pipe.Abstraction.Workflows.PipeConnection.SourceNodeId.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeConnection.SourceNodeId.set -> void
+gView.Pipe.Abstraction.Workflows.PipeConnection.SourcePort.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeConnection.SourcePort.set -> void
+gView.Pipe.Abstraction.Workflows.PipeConnection.TargetNodeId.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeConnection.TargetNodeId.set -> void
+gView.Pipe.Abstraction.Workflows.PipeConnection.TargetPort.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeConnection.TargetPort.set -> void
+gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow
+gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.<Clone>$() -> gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow!
+gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.Deconstruct(out string? WorkflowId, out gView.Pipe.Abstraction.Workflows.PipeErrorWorkflowSource Source, out string? SourceName) -> void
+gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.Equals(gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow? other) -> bool
+gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.PipeEffectiveErrorWorkflow(string? WorkflowId, gView.Pipe.Abstraction.Workflows.PipeErrorWorkflowSource Source, string? SourceName = null) -> void
+gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.Source.get -> gView.Pipe.Abstraction.Workflows.PipeErrorWorkflowSource
+gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.Source.init -> void
+gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.SourceName.get -> string?
+gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.SourceName.init -> void
+gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.WorkflowId.get -> string?
+gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.WorkflowId.init -> void
+gView.Pipe.Abstraction.Workflows.PipeErrorWorkflows
+gView.Pipe.Abstraction.Workflows.PipeErrorWorkflowSource
+gView.Pipe.Abstraction.Workflows.PipeErrorWorkflowSource.Group = 2 -> gView.Pipe.Abstraction.Workflows.PipeErrorWorkflowSource
+gView.Pipe.Abstraction.Workflows.PipeErrorWorkflowSource.Instance = 1 -> gView.Pipe.Abstraction.Workflows.PipeErrorWorkflowSource
+gView.Pipe.Abstraction.Workflows.PipeErrorWorkflowSource.None = 0 -> gView.Pipe.Abstraction.Workflows.PipeErrorWorkflowSource
+gView.Pipe.Abstraction.Workflows.PipeErrorWorkflowSource.Workflow = 3 -> gView.Pipe.Abstraction.Workflows.PipeErrorWorkflowSource
+gView.Pipe.Abstraction.Workflows.PipeNodeErrorMode
+gView.Pipe.Abstraction.Workflows.PipeNodeErrorMode.Continue = 1 -> gView.Pipe.Abstraction.Workflows.PipeNodeErrorMode
+gView.Pipe.Abstraction.Workflows.PipeNodeErrorMode.ErrorOutput = 2 -> gView.Pipe.Abstraction.Workflows.PipeNodeErrorMode
+gView.Pipe.Abstraction.Workflows.PipeNodeErrorMode.Stop = 0 -> gView.Pipe.Abstraction.Workflows.PipeNodeErrorMode
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.AlwaysExecute.get -> bool
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.AlwaysExecute.set -> void
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.OnError.get -> gView.Pipe.Abstraction.Workflows.PipeNodeErrorMode
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.OnError.set -> void
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.PipeNodeSettings() -> void
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.RetryBackoff.get -> gView.Pipe.Abstraction.Workflows.PipeRetryBackoff
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.RetryBackoff.set -> void
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.RetryCount.get -> int
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.RetryCount.set -> void
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.RetryDelayFor(int retry) -> int
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.RetryDelayMs.get -> int
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.RetryDelayMs.set -> void
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.RetryMaxDelayMs.get -> int
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.RetryMaxDelayMs.set -> void
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.TimeoutSeconds.get -> int
+gView.Pipe.Abstraction.Workflows.PipeNodeSettings.TimeoutSeconds.set -> void
+gView.Pipe.Abstraction.Workflows.PipePortalRunMode
+gView.Pipe.Abstraction.Workflows.PipePortalRunMode.Background = 1 -> gView.Pipe.Abstraction.Workflows.PipePortalRunMode
+gView.Pipe.Abstraction.Workflows.PipePortalRunMode.Wait = 0 -> gView.Pipe.Abstraction.Workflows.PipePortalRunMode
+gView.Pipe.Abstraction.Workflows.PipePosition
+gView.Pipe.Abstraction.Workflows.PipePosition.PipePosition() -> void
+gView.Pipe.Abstraction.Workflows.PipePosition.X.get -> double
+gView.Pipe.Abstraction.Workflows.PipePosition.X.set -> void
+gView.Pipe.Abstraction.Workflows.PipePosition.Y.get -> double
+gView.Pipe.Abstraction.Workflows.PipePosition.Y.set -> void
+gView.Pipe.Abstraction.Workflows.PipeRetryBackoff
+gView.Pipe.Abstraction.Workflows.PipeRetryBackoff.Exponential = 1 -> gView.Pipe.Abstraction.Workflows.PipeRetryBackoff
+gView.Pipe.Abstraction.Workflows.PipeRetryBackoff.Fixed = 0 -> gView.Pipe.Abstraction.Workflows.PipeRetryBackoff
+gView.Pipe.Abstraction.Workflows.PipeStickyNote
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.Color.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.Color.set -> void
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.Height.get -> double
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.Height.set -> void
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.Id.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.Id.set -> void
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.PipeStickyNote() -> void
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.Position.get -> gView.Pipe.Abstraction.Workflows.PipePosition!
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.Position.set -> void
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.Text.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.Text.set -> void
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.Width.get -> double
+gView.Pipe.Abstraction.Workflows.PipeStickyNote.Width.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Active.get -> bool
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Active.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Connections.get -> System.Collections.Generic.List<gView.Pipe.Abstraction.Workflows.PipeConnection!>!
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Connections.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.CreatedAt.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.CreatedAt.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Description.get -> string?
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Description.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Environment.get -> string?
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Environment.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Extensions.get -> System.Collections.Generic.Dictionary<string!, System.Text.Json.JsonElement>?
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Extensions.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.GroupId.get -> string?
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.GroupId.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Id.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Id.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Name.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Name.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Nodes.get -> System.Collections.Generic.List<gView.Pipe.Abstraction.Workflows.PipeWorkflowNode!>!
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Nodes.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.PinData.get -> System.Collections.Generic.Dictionary<string!, System.Collections.Generic.Dictionary<string!, System.Collections.Generic.List<gView.Pipe.Abstraction.Data.PipeItem!>!>!>?
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.PinData.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.PipeWorkflow() -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.SchemaVersion.get -> int
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.SchemaVersion.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Settings.get -> gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings!
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Settings.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.StickyNotes.get -> System.Collections.Generic.List<gView.Pipe.Abstraction.Workflows.PipeStickyNote!>?
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.StickyNotes.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.UpdatedAt.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.UpdatedAt.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Variables.get -> System.Collections.Generic.List<gView.Pipe.Abstraction.Variables.PipeVariable!>?
+gView.Pipe.Abstraction.Workflows.PipeWorkflow.Variables.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowChanges
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.Color.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.Color.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.CreatedAt.get -> System.DateTimeOffset?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.CreatedAt.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.Description.get -> string?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.Description.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.Environment.get -> string?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.Environment.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.ErrorWorkflowId.get -> string?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.ErrorWorkflowId.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.Id.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.Id.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.Name.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.Name.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.PipeWorkflowGroup() -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.PortalRoles.get -> System.Collections.Generic.List<string!>?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.PortalRoles.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.Variables.get -> System.Collections.Generic.List<gView.Pipe.Abstraction.Variables.PipeVariable!>?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup.Variables.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowGroupColors
+gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth
+gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth.FailedExecutionId.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth.FailedExecutionId.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth.FailingSince.get -> System.DateTimeOffset
+gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth.FailingSince.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth.Failures.get -> int
+gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth.Failures.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth.Notified.get -> bool
+gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth.Notified.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth.PipeWorkflowHealth() -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth.WorkflowId.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowHealth.WorkflowId.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.AutoName.get -> bool
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.AutoName.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Disabled.get -> bool
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Disabled.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Extensions.get -> System.Collections.Generic.Dictionary<string!, System.Text.Json.JsonElement>?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Extensions.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Id.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Id.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Name.get -> string!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Name.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Notes.get -> string?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Notes.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Parameters.get -> System.Text.Json.Nodes.JsonObject!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Parameters.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.PipeWorkflowNode() -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Position.get -> gView.Pipe.Abstraction.Workflows.PipePosition!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Position.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Settings.get -> gView.Pipe.Abstraction.Workflows.PipeNodeSettings!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Settings.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Type.get -> System.Guid
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.Type.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.TypeVersion.get -> int
+gView.Pipe.Abstraction.Workflows.PipeWorkflowNode.TypeVersion.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.AllowCancel.get -> bool
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.AllowCancel.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.AllowModeChoice.get -> bool
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.AllowModeChoice.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.DefaultMode.get -> gView.Pipe.Abstraction.Workflows.PipePortalRunMode
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.DefaultMode.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.PipeWorkflowPortalSettings() -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.Published.get -> bool
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.Published.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.Roles.get -> System.Collections.Generic.List<string!>?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.Roles.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.SingleRun.get -> bool
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.SingleRun.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.WaitTimeoutSeconds.get -> int
+gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings.WaitTimeoutSeconds.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.ErrorWorkflowId.get -> string?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.ErrorWorkflowId.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.ExecutionRetention.get -> int?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.ExecutionRetention.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.ExecutionRetentionDays.get -> int?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.ExecutionRetentionDays.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.MaxConcurrentRuns.get -> int
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.MaxConcurrentRuns.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.MaxQueuedRuns.get -> int
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.MaxQueuedRuns.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.MaxSavedItems.get -> int?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.MaxSavedItems.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.MaxSavedMegabytes.get -> int?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.MaxSavedMegabytes.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.PipeWorkflowSettings() -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.Portal.get -> gView.Pipe.Abstraction.Workflows.PipeWorkflowPortalSettings?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.Portal.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.SaveExecutionData.get -> bool
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.SaveExecutionData.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.WebhookEnvironments.get -> System.Collections.Generic.List<string!>?
+gView.Pipe.Abstraction.Workflows.PipeWorkflowSettings.WebhookEnvironments.set -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation
+gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.<Clone>$() -> gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Errors, out System.Collections.Generic.IReadOnlyList<string!>! Warnings) -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.Equals(gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation? other) -> bool
+gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.Errors.get -> System.Collections.Generic.IReadOnlyList<string!>!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.Errors.init -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.IsValid.get -> bool
+gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.PipeWorkflowValidation(System.Collections.Generic.IReadOnlyList<string!>! Errors, System.Collections.Generic.IReadOnlyList<string!>! Warnings) -> void
+gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.Warnings.init -> void
+override gView.Pipe.Abstraction.Audit.PipeAuditQuery.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Audit.PipeAuditQuery.GetHashCode() -> int
+override gView.Pipe.Abstraction.Audit.PipeAuditQuery.ToString() -> string!
+override gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.GetHashCode() -> int
+override gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.ToString() -> string!
+override gView.Pipe.Abstraction.Data.PipeBinaryRef.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Data.PipeBinaryRef.GetHashCode() -> int
+override gView.Pipe.Abstraction.Data.PipeBinaryRef.ToString() -> string!
+override gView.Pipe.Abstraction.Data.PipeRecordBinary.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Data.PipeRecordBinary.GetHashCode() -> int
+override gView.Pipe.Abstraction.Data.PipeRecordBinary.ToString() -> string!
+override gView.Pipe.Abstraction.Data.PipeRecordField.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Data.PipeRecordField.GetHashCode() -> int
+override gView.Pipe.Abstraction.Data.PipeRecordField.ToString() -> string!
+override gView.Pipe.Abstraction.Execution.PipeExecutionQuery.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Execution.PipeExecutionQuery.GetHashCode() -> int
+override gView.Pipe.Abstraction.Execution.PipeExecutionQuery.ToString() -> string!
+override gView.Pipe.Abstraction.Execution.PipeExecutionRequest.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Execution.PipeExecutionRequest.GetHashCode() -> int
+override gView.Pipe.Abstraction.Execution.PipeExecutionRequest.ToString() -> string!
+override gView.Pipe.Abstraction.Execution.PipeLiveLine.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Execution.PipeLiveLine.GetHashCode() -> int
+override gView.Pipe.Abstraction.Execution.PipeLiveLine.ToString() -> string!
+override gView.Pipe.Abstraction.Execution.PipeLogEntry.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Execution.PipeLogEntry.GetHashCode() -> int
+override gView.Pipe.Abstraction.Execution.PipeLogEntry.ToString() -> string!
+override gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.GetHashCode() -> int
+override gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.ToString() -> string!
+override gView.Pipe.Abstraction.Files.PipeFileFormatOptions.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Files.PipeFileFormatOptions.GetHashCode() -> int
+override gView.Pipe.Abstraction.Files.PipeFileFormatOptions.ToString() -> string!
+override gView.Pipe.Abstraction.Nodes.PipeExampleFile.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Nodes.PipeExampleFile.GetHashCode() -> int
+override gView.Pipe.Abstraction.Nodes.PipeExampleFile.ToString() -> string!
+override gView.Pipe.Abstraction.Nodes.PipeNodeHint.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Nodes.PipeNodeHint.GetHashCode() -> int
+override gView.Pipe.Abstraction.Nodes.PipeNodeHint.ToString() -> string!
+override gView.Pipe.Abstraction.Nodes.PipeNodeProgress.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Nodes.PipeNodeProgress.GetHashCode() -> int
+override gView.Pipe.Abstraction.Nodes.PipeNodeProgress.ToString() -> string!
+override gView.Pipe.Abstraction.Nodes.PipeParameterOption.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Nodes.PipeParameterOption.GetHashCode() -> int
+override gView.Pipe.Abstraction.Nodes.PipeParameterOption.ToString() -> string!
+override gView.Pipe.Abstraction.Nodes.PipePort.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Nodes.PipePort.GetHashCode() -> int
+override gView.Pipe.Abstraction.Nodes.PipePort.ToString() -> string!
+override gView.Pipe.Abstraction.Secrets.PipeSecretCheck.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Secrets.PipeSecretCheck.GetHashCode() -> int
+override gView.Pipe.Abstraction.Secrets.PipeSecretCheck.ToString() -> string!
+override gView.Pipe.Abstraction.Secrets.PipeSecretReference.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Secrets.PipeSecretReference.GetHashCode() -> int
+override gView.Pipe.Abstraction.Secrets.PipeSecretReference.ToString() -> string!
+override gView.Pipe.Abstraction.Triggers.PipeWebhookFile.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Triggers.PipeWebhookFile.GetHashCode() -> int
+override gView.Pipe.Abstraction.Triggers.PipeWebhookFile.ToString() -> string!
+override gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.GetHashCode() -> int
+override gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.ToString() -> string!
+override gView.Pipe.Abstraction.Users.PipeUserRoles.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Users.PipeUserRoles.GetHashCode() -> int
+override gView.Pipe.Abstraction.Users.PipeUserRoles.ToString() -> string!
+override gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.GetHashCode() -> int
+override gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.ToString() -> string!
+override gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.GetHashCode() -> int
+override gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.ToString() -> string!
+override gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.Equals(object? obj) -> bool
+override gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.GetHashCode() -> int
+override gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.ToString() -> string!
+static gView.Pipe.Abstraction.Audit.PipeAuditExtensions.WriteAsync(this gView.Pipe.Abstraction.Audit.IPipeAuditLog! log, gView.Pipe.Abstraction.Users.IPipeAuthorization! authorization, gView.Pipe.Abstraction.Audit.PipeAuditArea area, string! action, string? objectId = null, string? objectName = null, string? details = null) -> System.Threading.Tasks.Task!
+static gView.Pipe.Abstraction.Audit.PipeAuditQuery.operator !=(gView.Pipe.Abstraction.Audit.PipeAuditQuery? left, gView.Pipe.Abstraction.Audit.PipeAuditQuery? right) -> bool
+static gView.Pipe.Abstraction.Audit.PipeAuditQuery.operator ==(gView.Pipe.Abstraction.Audit.PipeAuditQuery? left, gView.Pipe.Abstraction.Audit.PipeAuditQuery? right) -> bool
+static gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.operator !=(gView.Pipe.Abstraction.Credentials.PipeCredentialInfo? left, gView.Pipe.Abstraction.Credentials.PipeCredentialInfo? right) -> bool
+static gView.Pipe.Abstraction.Credentials.PipeCredentialInfo.operator ==(gView.Pipe.Abstraction.Credentials.PipeCredentialInfo? left, gView.Pipe.Abstraction.Credentials.PipeCredentialInfo? right) -> bool
+static gView.Pipe.Abstraction.Data.PipeBinaryRef.operator !=(gView.Pipe.Abstraction.Data.PipeBinaryRef? left, gView.Pipe.Abstraction.Data.PipeBinaryRef? right) -> bool
+static gView.Pipe.Abstraction.Data.PipeBinaryRef.operator ==(gView.Pipe.Abstraction.Data.PipeBinaryRef? left, gView.Pipe.Abstraction.Data.PipeBinaryRef? right) -> bool
+static gView.Pipe.Abstraction.Data.PipeRecordBinary.operator !=(gView.Pipe.Abstraction.Data.PipeRecordBinary? left, gView.Pipe.Abstraction.Data.PipeRecordBinary? right) -> bool
+static gView.Pipe.Abstraction.Data.PipeRecordBinary.operator ==(gView.Pipe.Abstraction.Data.PipeRecordBinary? left, gView.Pipe.Abstraction.Data.PipeRecordBinary? right) -> bool
+static gView.Pipe.Abstraction.Data.PipeRecordField.operator !=(gView.Pipe.Abstraction.Data.PipeRecordField? left, gView.Pipe.Abstraction.Data.PipeRecordField? right) -> bool
+static gView.Pipe.Abstraction.Data.PipeRecordField.operator ==(gView.Pipe.Abstraction.Data.PipeRecordField? left, gView.Pipe.Abstraction.Data.PipeRecordField? right) -> bool
+static gView.Pipe.Abstraction.Execution.PipeExecutionQuery.operator !=(gView.Pipe.Abstraction.Execution.PipeExecutionQuery? left, gView.Pipe.Abstraction.Execution.PipeExecutionQuery? right) -> bool
+static gView.Pipe.Abstraction.Execution.PipeExecutionQuery.operator ==(gView.Pipe.Abstraction.Execution.PipeExecutionQuery? left, gView.Pipe.Abstraction.Execution.PipeExecutionQuery? right) -> bool
+static gView.Pipe.Abstraction.Execution.PipeExecutionRequest.operator !=(gView.Pipe.Abstraction.Execution.PipeExecutionRequest? left, gView.Pipe.Abstraction.Execution.PipeExecutionRequest? right) -> bool
+static gView.Pipe.Abstraction.Execution.PipeExecutionRequest.operator ==(gView.Pipe.Abstraction.Execution.PipeExecutionRequest? left, gView.Pipe.Abstraction.Execution.PipeExecutionRequest? right) -> bool
+static gView.Pipe.Abstraction.Execution.PipeExecutionSummary.From(gView.Pipe.Abstraction.Execution.PipeExecution! execution) -> gView.Pipe.Abstraction.Execution.PipeExecutionSummary!
+static gView.Pipe.Abstraction.Execution.PipeLiveLine.operator !=(gView.Pipe.Abstraction.Execution.PipeLiveLine? left, gView.Pipe.Abstraction.Execution.PipeLiveLine? right) -> bool
+static gView.Pipe.Abstraction.Execution.PipeLiveLine.operator ==(gView.Pipe.Abstraction.Execution.PipeLiveLine? left, gView.Pipe.Abstraction.Execution.PipeLiveLine? right) -> bool
+static gView.Pipe.Abstraction.Execution.PipeLogEntry.operator !=(gView.Pipe.Abstraction.Execution.PipeLogEntry? left, gView.Pipe.Abstraction.Execution.PipeLogEntry? right) -> bool
+static gView.Pipe.Abstraction.Execution.PipeLogEntry.operator ==(gView.Pipe.Abstraction.Execution.PipeLogEntry? left, gView.Pipe.Abstraction.Execution.PipeLogEntry? right) -> bool
+static gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.operator !=(gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo? left, gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo? right) -> bool
+static gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo.operator ==(gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo? left, gView.Pipe.Abstraction.Execution.PipeRunningExecutionInfo? right) -> bool
+static gView.Pipe.Abstraction.Files.PipeFileFormatOptions.operator !=(gView.Pipe.Abstraction.Files.PipeFileFormatOptions? left, gView.Pipe.Abstraction.Files.PipeFileFormatOptions? right) -> bool
+static gView.Pipe.Abstraction.Files.PipeFileFormatOptions.operator ==(gView.Pipe.Abstraction.Files.PipeFileFormatOptions? left, gView.Pipe.Abstraction.Files.PipeFileFormatOptions? right) -> bool
+static gView.Pipe.Abstraction.Nodes.PipeExampleFile.operator !=(gView.Pipe.Abstraction.Nodes.PipeExampleFile? left, gView.Pipe.Abstraction.Nodes.PipeExampleFile? right) -> bool
+static gView.Pipe.Abstraction.Nodes.PipeExampleFile.operator ==(gView.Pipe.Abstraction.Nodes.PipeExampleFile? left, gView.Pipe.Abstraction.Nodes.PipeExampleFile? right) -> bool
+static gView.Pipe.Abstraction.Nodes.PipeNodeExample.Load(System.Type! nodeType) -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipeNodeExample!>!
+static gView.Pipe.Abstraction.Nodes.PipeNodeExample.Parse(System.Text.Json.Nodes.JsonNode? json, string! source) -> System.Collections.Generic.IReadOnlyList<gView.Pipe.Abstraction.Nodes.PipeNodeExample!>!
+static gView.Pipe.Abstraction.Nodes.PipeNodeHint.operator !=(gView.Pipe.Abstraction.Nodes.PipeNodeHint? left, gView.Pipe.Abstraction.Nodes.PipeNodeHint? right) -> bool
+static gView.Pipe.Abstraction.Nodes.PipeNodeHint.operator ==(gView.Pipe.Abstraction.Nodes.PipeNodeHint? left, gView.Pipe.Abstraction.Nodes.PipeNodeHint? right) -> bool
+static gView.Pipe.Abstraction.Nodes.PipeNodeProgress.operator !=(gView.Pipe.Abstraction.Nodes.PipeNodeProgress? left, gView.Pipe.Abstraction.Nodes.PipeNodeProgress? right) -> bool
+static gView.Pipe.Abstraction.Nodes.PipeNodeProgress.operator ==(gView.Pipe.Abstraction.Nodes.PipeNodeProgress? left, gView.Pipe.Abstraction.Nodes.PipeNodeProgress? right) -> bool
+static gView.Pipe.Abstraction.Nodes.PipeNodeResult.Empty.get -> gView.Pipe.Abstraction.Nodes.PipeNodeResult!
+static gView.Pipe.Abstraction.Nodes.PipeNodeResult.FromMain(System.Collections.Generic.IEnumerable<gView.Pipe.Abstraction.Data.PipeItem!>! items) -> gView.Pipe.Abstraction.Nodes.PipeNodeResult!
+static gView.Pipe.Abstraction.Nodes.PipeNodeResult.FromPorts(params (string! Port, System.Collections.Generic.IEnumerable<gView.Pipe.Abstraction.Data.PipeItem!>! Items)[]! outputs) -> gView.Pipe.Abstraction.Nodes.PipeNodeResult!
+static gView.Pipe.Abstraction.Nodes.PipeParameterOption.operator !=(gView.Pipe.Abstraction.Nodes.PipeParameterOption? left, gView.Pipe.Abstraction.Nodes.PipeParameterOption? right) -> bool
+static gView.Pipe.Abstraction.Nodes.PipeParameterOption.operator ==(gView.Pipe.Abstraction.Nodes.PipeParameterOption? left, gView.Pipe.Abstraction.Nodes.PipeParameterOption? right) -> bool
+static gView.Pipe.Abstraction.Nodes.PipePort.operator !=(gView.Pipe.Abstraction.Nodes.PipePort? left, gView.Pipe.Abstraction.Nodes.PipePort? right) -> bool
+static gView.Pipe.Abstraction.Nodes.PipePort.operator ==(gView.Pipe.Abstraction.Nodes.PipePort? left, gView.Pipe.Abstraction.Nodes.PipePort? right) -> bool
+static gView.Pipe.Abstraction.Portal.PipeForm.FromJson(System.Text.Json.Nodes.JsonArray? fields) -> gView.Pipe.Abstraction.Portal.PipeForm!
+static gView.Pipe.Abstraction.Portal.PipeForm.Matches(string! pattern, string! text) -> bool
+static gView.Pipe.Abstraction.Portal.PipePortalAccess.Allows(System.Collections.Generic.IReadOnlyCollection<string!>! userRoles, gView.Pipe.Abstraction.Workflows.PipeWorkflow! workflow, gView.Pipe.Abstraction.Workflows.PipeWorkflowGroup? group) -> bool
+static gView.Pipe.Abstraction.Portal.PipePortalAccess.Parse(string? text) -> System.Collections.Generic.List<string!>?
+static gView.Pipe.Abstraction.Secrets.PipeSecretCheck.operator !=(gView.Pipe.Abstraction.Secrets.PipeSecretCheck? left, gView.Pipe.Abstraction.Secrets.PipeSecretCheck? right) -> bool
+static gView.Pipe.Abstraction.Secrets.PipeSecretCheck.operator ==(gView.Pipe.Abstraction.Secrets.PipeSecretCheck? left, gView.Pipe.Abstraction.Secrets.PipeSecretCheck? right) -> bool
+static gView.Pipe.Abstraction.Secrets.PipeSecretReference.IsReference(string? value) -> bool
+static gView.Pipe.Abstraction.Secrets.PipeSecretReference.operator !=(gView.Pipe.Abstraction.Secrets.PipeSecretReference? left, gView.Pipe.Abstraction.Secrets.PipeSecretReference? right) -> bool
+static gView.Pipe.Abstraction.Secrets.PipeSecretReference.operator ==(gView.Pipe.Abstraction.Secrets.PipeSecretReference? left, gView.Pipe.Abstraction.Secrets.PipeSecretReference? right) -> bool
+static gView.Pipe.Abstraction.Secrets.PipeSecretReference.TryParse(string? value, out gView.Pipe.Abstraction.Secrets.PipeSecretReference! reference) -> bool
+static gView.Pipe.Abstraction.Security.PipeApiKeys.Generate() -> string!
+static gView.Pipe.Abstraction.Security.PipeApiKeys.Hash(string! key) -> string!
+static gView.Pipe.Abstraction.Security.PipeApiKeys.PrefixOf(string! key) -> string!
+static gView.Pipe.Abstraction.Serialization.PipeJson.Clone<T>(T value) -> T
+static gView.Pipe.Abstraction.Serialization.PipeJson.Deserialize<T>(string! json) -> T?
+static gView.Pipe.Abstraction.Serialization.PipeJson.Options.get -> System.Text.Json.JsonSerializerOptions!
+static gView.Pipe.Abstraction.Serialization.PipeJson.Serialize<T>(T value) -> string!
+static gView.Pipe.Abstraction.Serialization.PipeJson.ToJsonObject(object? value) -> System.Text.Json.Nodes.JsonObject!
+static gView.Pipe.Abstraction.Triggers.PipeWebhookFile.operator !=(gView.Pipe.Abstraction.Triggers.PipeWebhookFile? left, gView.Pipe.Abstraction.Triggers.PipeWebhookFile? right) -> bool
+static gView.Pipe.Abstraction.Triggers.PipeWebhookFile.operator ==(gView.Pipe.Abstraction.Triggers.PipeWebhookFile? left, gView.Pipe.Abstraction.Triggers.PipeWebhookFile? right) -> bool
+static gView.Pipe.Abstraction.Triggers.PipeWebhookPaths.Normalize(string! path) -> string!
+static gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.operator !=(gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration? left, gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration? right) -> bool
+static gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration.operator ==(gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration? left, gView.Pipe.Abstraction.Triggers.PipeWebhookRegistration? right) -> bool
+static gView.Pipe.Abstraction.Triggers.PipeWebhookResponse.Error(int statusCode, string! message, string? executionId = null) -> gView.Pipe.Abstraction.Triggers.PipeWebhookResponse!
+static gView.Pipe.Abstraction.Triggers.PipeWebhookResponse.Json(int statusCode, System.Text.Json.Nodes.JsonNode? body) -> gView.Pipe.Abstraction.Triggers.PipeWebhookResponse!
+static gView.Pipe.Abstraction.Users.PipeUserRoles.FullAccess.get -> gView.Pipe.Abstraction.Users.PipeUserRoles!
+static gView.Pipe.Abstraction.Users.PipeUserRoles.Needed(gView.Pipe.Abstraction.Users.PipePermission permission) -> gView.Pipe.Abstraction.Users.PipeRole
+static gView.Pipe.Abstraction.Users.PipeUserRoles.NotAllowed(gView.Pipe.Abstraction.Users.PipePermission permission) -> string!
+static gView.Pipe.Abstraction.Users.PipeUserRoles.operator !=(gView.Pipe.Abstraction.Users.PipeUserRoles? left, gView.Pipe.Abstraction.Users.PipeUserRoles? right) -> bool
+static gView.Pipe.Abstraction.Users.PipeUserRoles.operator ==(gView.Pipe.Abstraction.Users.PipeUserRoles? left, gView.Pipe.Abstraction.Users.PipeUserRoles? right) -> bool
+static gView.Pipe.Abstraction.Users.PipeUserRoles.ViewOnly.get -> gView.Pipe.Abstraction.Users.PipeUserRoles!
+static gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.operator !=(gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment? left, gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment? right) -> bool
+static gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment.operator ==(gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment? left, gView.Pipe.Abstraction.Variables.PipeEffectiveEnvironment? right) -> bool
+static gView.Pipe.Abstraction.Variables.PipeEnvironments.Normalize(string! environment) -> string!
+static gView.Pipe.Abstraction.Variables.PipeResolvedVariables.Empty.get -> gView.Pipe.Abstraction.Variables.PipeResolvedVariables!
+static gView.Pipe.Abstraction.Variables.PipeVariableNames.Normalize(string! name) -> string!
+static gView.Pipe.Abstraction.Variables.PipeVariableNames.Validate(string! name) -> string?
+static gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.operator !=(gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow? left, gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow? right) -> bool
+static gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow.operator ==(gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow? left, gView.Pipe.Abstraction.Workflows.PipeEffectiveErrorWorkflow? right) -> bool
+static gView.Pipe.Abstraction.Workflows.PipeWorkflowChanges.Describe(gView.Pipe.Abstraction.Workflows.PipeWorkflow! before, gView.Pipe.Abstraction.Workflows.PipeWorkflow! after) -> string!
+static gView.Pipe.Abstraction.Workflows.PipeWorkflowGroupColors.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.operator !=(gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation? left, gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation? right) -> bool
+static gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation.operator ==(gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation? left, gView.Pipe.Abstraction.Workflows.PipeWorkflowValidation? right) -> bool
+static readonly gView.Pipe.Abstraction.Workflows.PipeStickyNote.Colors -> string![]!
+virtual gView.Pipe.Abstraction.Nodes.PipeItemNodeBase<TParameters>.DelayBetweenItems(TParameters! parameters) -> System.TimeSpan
+virtual gView.Pipe.Abstraction.Nodes.PipeItemNodeBase<TParameters>.OutputFields(System.Collections.Generic.IList<gView.Pipe.Abstraction.Data.PipeRecordField!>? input, gView.Pipe.Abstraction.Nodes.IPipeNodeContext! context) -> System.Collections.Generic.IList<gView.Pipe.Abstraction.Data.PipeRecordField!>?
+virtual gView.Pipe.Abstraction.Nodes.PipeItemNodeBase<TParameters>.SupportsRecordSets.get -> bool

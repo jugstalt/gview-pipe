@@ -146,7 +146,7 @@ SQL (Output Record set) → Filter (amount > 1000) → Set (category) → Record
   "preview": [ { "id": 1, "amount": 120.5 }, … ] }
 ```
 
-`fields` is the schema of the records, `preview` the first 20 records. A set read on demand has no `count` and no `preview` until a node has read it.
+`fields` is the schema of the records, `preview` the first 20 records (at most 64 KB of JSON); binary fields whose format a plugin knows are shown as their JSON there, e.g. a geometry of the GIS plugin as GeoJSON, others as type and size. A set read on demand has no `count` and no `preview` until a node has read it.
 
 **`$set`** is the set of the current record, e.g. `{{ $set.count }}` or `{{ $set.fields.length }}`. Whether a set has records at all needs no If: an output without records gives no item.
 

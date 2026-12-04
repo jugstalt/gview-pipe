@@ -61,6 +61,10 @@
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.14" />
     <PackageVersion Include="Npgsql" Version="10.0.3" />
   </ItemGroup>
+  <ItemGroup Label="Build only">
+    <!-- the public API of gView.Pipe.Abstraction (ADR 0052); 5.0 is the compiler of the .NET 10 SDK -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.0.0" />
+  </ItemGroup>
   <ItemGroup Label="Docs screenshots">
     <PackageVersion Include="Microsoft.Playwright" Version="1.64.1" />
   </ItemGroup>

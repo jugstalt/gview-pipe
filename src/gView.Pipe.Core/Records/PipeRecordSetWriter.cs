@@ -64,7 +64,9 @@ internal sealed class PipeRecordSetWriter : IPipeRecordSetWriter
             var json = (JsonObject)record.Json.DeepClone();
             foreach (var (name, binary) in record.Binary)
             {
-                json[name] = $"{binary.Type}, {binary.Data.Length.ToString("N0", CultureInfo.InvariantCulture)} bytes";
+                // a known format as its JSON, e.g. WKB as GeoJSON, so the map draws the preview (ADR 0052)
+                json[name] = PreviewOf(binary)
+                    ?? $"{binary.Type}, {binary.Data.Length.ToString("N0", CultureInfo.InvariantCulture)} bytes";
             }
             var characters = json.ToJsonString().Length;
             if (_previewCharacters + characters <= PreviewCharacters)
@@ -110,6 +112,22 @@ internal sealed class PipeRecordSetWriter : IPipeRecordSetWriter
         _writer.Dispose();
         // without CompleteAsync the binary store drops the content
         await _binary.DisposeAsync();
+    }
+
+    private JsonNode? PreviewOf(PipeRecordBinary binary)
+    {
+        if (!_converters.TryGetValue(binary.Type, out var converter))
+        {
+            return null;
+        }
+        try
+        {
+            return converter.ToJson(binary.Data);
+        }
+        catch (Exception)  // a broken value must not cost the set; the preview shows its size instead
+        {
+            return null;
+        }
     }
 
     /// <summary>The type of the value at a path of the record, or null when it has none.</summary>

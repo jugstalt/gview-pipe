@@ -7,6 +7,9 @@
     <LangVersion>latest</LangVersion>
 
     <Version>0.1.0</Version>
+    <!-- the deploy build passes the app version as PipeVersion, never as a global Version,
+         so the Abstraction keeps the version of its project file (ADR 0052) -->
+    <Version Condition="'$(PipeVersion)' != ''">$(PipeVersion)</Version>
     <Authors>jugstalt</Authors>
     <Product>gView.Pipe</Product>
     <RepositoryUrl>https://github.com/jugstalt/gview-pipe</RepositoryUrl>

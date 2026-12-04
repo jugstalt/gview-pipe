@@ -40,14 +40,27 @@
 
     private PipeMapOptions Options => (ServiceProvider.GetService(typeof(PipeMapOptions)) as PipeMapOptions) ?? new PipeMapOptions();
 
+    // projects other srs to 4326 (ADR 0052), e.g. by the GIS plugin; the last registration wins
+    private IPipeGeometryPreview? Preview => ServiceProvider.GetService(typeof(IPipeGeometryPreview)) as IPipeGeometryPreview;
+
     internal PipeMapFeatures.Result Data => _data;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        if (!ReferenceEquals(_items, Items))
+        if (ReferenceEquals(_items, Items))
         {
-            _items = Items;
-            _data = PipeMapFeatures.Collect(Items, Options.MaxFeatures);
+            return;
+        }
+        var items = _items = Items;
+        var maxFeatures = Options.MaxFeatures;
+        var preview = Preview;
+        // projection may take a while: off the UI thread, and only the newest items count
+        var data = preview is null
+            ? PipeMapFeatures.Collect(items, maxFeatures)
+            : await Task.Run(() => PipeMapFeatures.Collect(items, maxFeatures, preview));
+        if (ReferenceEquals(_items, items))
+        {
+            _data = data;
             _draw = true;
         }
     }
@@ -72,9 +85,17 @@
             {
                 yield return $"The map shows the first {_data.Drawn:N0} features; {_data.OverLimit:N0} more aren't drawn (Pipe:Map:MaxFeatures).";
             }
+            foreach (var (srs, count) in _data.Projected)
+            {
+                yield return $"{count:N0} {(count == 1 ? "feature" : "features")} in EPSG:{srs} {(count == 1 ? "is" : "are")} projected to EPSG:4326 for the map.";
+            }
             foreach (var (srs, count) in _data.OtherSrs)
             {
                 yield return $"{count:N0} {(count == 1 ? "feature" : "features")} in EPSG:{srs} can't be drawn; add Geometry (Reproject, 4326) to see {(count == 1 ? "it" : "them")}.";
+            }
+            foreach (var (srs, count) in _data.Failed)
+            {
+                yield return $"{count:N0} {(count == 1 ? "feature" : "features")} in EPSG:{srs} couldn't be projected to EPSG:4326.";
             }
             if (_data.UnknownSrs > 0)
             {
@@ -82,7 +103,7 @@
             }
             if (_data.Sets > 0)
             {
-                yield return "A record set is drawn as the frame of its extent; Record Set with To items and a Limit shows its features.";
+                yield return "A record set is drawn as the frame of its extent and the records of its preview; Record Set with To items and a Limit shows more of its features.";
             }
         }
     }

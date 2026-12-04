@@ -20,13 +20,13 @@ The map in the data inspector ([ADR 0051](0051-map-in-the-data-inspector.md)) dr
 
 - `src/gView.Pipe.Abstraction/gView.Pipe.Abstraction.csproj` is the one place of the Abstraction's version. The app keeps its version in `Directory.Build.props`.
 - The deploy build no longer sets `Version` globally. It passes `-p:PipeVersion=<app version>`, and `Directory.Build.props` takes it as `Version` of every project; the Abstraction's project file sets its own `Version` after that and so keeps it. A step of the Compile target checks the published `gView.Pipe.Abstraction.dll` (app and each plugin folder) against the project file and fails the build on a difference.
-- The host writes the Abstraction version into the log at start and shows it on the admin page of the plugins, next to the version each plugin was built against.
+- The host writes the Abstraction version into the log at start, and for each plugin the version it was built against. (The app has no admin page of the plugins; the log is where their warnings are too.)
 
 ### Every change of the contracts raises the version
 
 - The public API of the Abstraction is recorded in `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` with `Microsoft.CodeAnalysis.PublicApiAnalyzers` (a build-only analyzer, nothing ships). A public type or member that isn't listed is a build error; so is one that is listed but gone.
-- The rules while `0.x`: an addition raises the patch (`0.1.1` → `0.1.2`), a change or removal raises the minor, i.e. starts a new line. A test compares the version in the project file with the files: an unshipped entry needs a version above the last shipped one (`PublicAPI.Shipped.txt` starts with a comment `#version 0.1.1`), and a removed entry needs a new minor.
-- Shipping is moving the unshipped lines into the shipped file and setting its `#version`; that happens with the version bump, in the same commit.
+- The rules while `0.x`: an addition raises the patch (`0.1.1` → `0.1.2`), a change or removal raises the minor, i.e. starts a new line. A test compares the version in the project file with the files: an unshipped entry needs a version above the last shipped one, a removed entry (`*REMOVED*`) a new minor, and with nothing unshipped the version is the shipped one. The shipped version is the property `PipeApiShippedVersion` of the project file (`0.1.1`); the analyzer allows no comments in its files.
+- Shipping is moving the unshipped lines into the shipped file and setting `PipeApiShippedVersion`; that happens with the version bump, in the same commit.
 - `1.0.0` stays tied to publishing on nuget.org (ADR 0044 said "the first productive use of an external plugin"; that is when other people build plugins). Until then the gView GIS plugin is the only external one and is built from a checkout next to gview-pipe.
 
 ### A pack target
@@ -74,4 +74,4 @@ public interface IPipeGeometryPreview
 - `Build.cs` gets the property `PipeVersion`, the check of the published version and the target `PackAbstraction`; `Directory.Build.props` maps `PipeVersion` to `Version`. `Directory.Packages.props` gets `Microsoft.CodeAnalysis.PublicApiAnalyzers`.
 - The Abstraction gets `IPipeGeometryPreview` (`0.1.2`). Core changes in `PipeRecordSetWriter` only; Razor in `PipeMapFeatures` and `PipeItemsMap`, which take the optional service. gview-gis implements it in the GIS plugin and raises `GViewPipeAbstractionVersion` to `0.1.2`.
 - Tests: the version check of the build and the API files (Abstraction), the preview with a fake converter (Core), the map with a fake projection: groups by srs, counts what fails, the limit before projection (bUnit), the projection of the GIS plugin against the Geometry node (gview-gis).
-- Docs (en and de): the plugin guide for developers gets the version rules and the pack target, the editor page says that the map draws other srs when the gView GIS plugin is installed, and the admin page shows the versions. `DocsScreenshots` gets the map with features in EPSG:31256.
+- Docs (en and de): the plugin guide for developers (English only, like the whole developer guide) gets the version rules and the pack target, the editor page says that the map draws other srs when the gView GIS plugin is installed, and the admin pages name the versions in the log. The screenshots stay as they are: the Shell of `DocsScreenshots` runs without the GIS plugin.

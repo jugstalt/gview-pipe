@@ -3,11 +3,21 @@
   <PropertyGroup>
     <Description>Plugin SDK for gView.Pipe: node, trigger, credential and storage contracts. No UI dependencies.</Description>
     <PackageId>gView.Pipe.Abstraction</PackageId>
-    <!-- its own version: plugins are checked against it (ADR 0044); the line is major.minor while 0.x, contracts within a line are only added -->
-    <Version>0.1.1</Version>
+    <!-- its own version: plugins are checked against it (ADR 0044); the line is major.minor while 0.x.
+         While 0.x an addition raises the patch, a change or removal the minor (ADR 0052).
+         PublicAPI.*.txt record the contracts; PublicApiVersionTests compares them with this version.
+         Shipping a version: move the lines of PublicAPI.Unshipped.txt into PublicAPI.Shipped.txt and set PipeApiShippedVersion. -->
+    <Version>0.1.2</Version>
+    <!-- the version that PublicAPI.Shipped.txt describes -->
+    <PipeApiShippedVersion>0.1.1</PipeApiShippedVersion>
+    <!-- an undeclared or vanished public symbol breaks the build -->
+    <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017;RS0024;RS0025;RS0026;RS0027;RS0036;RS0037</WarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>

@@ -24,6 +24,20 @@ internal sealed class PipeNodeRegistry : IPipeNodeRegistry
 
         logger.LogInformation("Plugins: {NodeCount} node types from {AssemblyCount} assemblies",
             _nodes.Count, catalog.Assemblies.Count);
+
+        // the version line external plugins are checked against (ADR 0044, 0052), and what each was built with
+        var abstraction = typeof(IPipeNode).Assembly.GetName();
+        logger.LogInformation("Plugins: host provides {Abstraction} {Version}", abstraction.Name, abstraction.Version?.ToString(3));
+        foreach (var assembly in catalog.Assemblies.Where(a => a != typeof(IPipeNode).Assembly))
+        {
+            var referenced = assembly.GetReferencedAssemblies()
+                .FirstOrDefault(r => string.Equals(r.Name, abstraction.Name, StringComparison.OrdinalIgnoreCase));
+            if (referenced?.Version is not null)
+            {
+                logger.LogInformation("Plugins: {Assembly} built against {Abstraction} {Version}",
+                    assembly.GetName().Name, abstraction.Name, referenced.Version.ToString(3));
+            }
+        }
     }
 
     public IReadOnlyCollection<PipeNodeDescriptor> Nodes => _nodes.Values;

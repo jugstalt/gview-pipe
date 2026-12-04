@@ -47,6 +47,8 @@ The log shows a warning starting with `Plugins:` when a plugin
 - was built for another version of the app's contracts (`gView.Pipe.Abstraction`): it is skipped. Install a version of the plugin that fits the app.
 - was built for a newer version of the same contracts, or for a newer version of a library the app provides: it is loaded, but may fail when a node runs. Update the app or install an older plugin.
 
+At start the log also names the version of the contracts the app provides (`Plugins: host provides gView.Pipe.Abstraction 0.1.2`) and the one each plugin was built against. The contracts have a version of their own: an update of the app keeps plugins working as long as that version stays in the same line.
+
 ## Third-party plugins
 
 Copy the plugin folder into `plugins\`. Only install plugins from sources you trust: a plugin runs with the rights of the app and can do anything the app can do. How to write one is described in the [Developer Guide](../developer-guide/index.md).

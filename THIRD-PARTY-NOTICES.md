@@ -123,6 +123,7 @@ These packages are used to orchestrate, build or test the solution. They are not
 | xunit.runner.visualstudio | 4.0.1 | Apache-2.0 | Copyright (c) .NET Foundation | directly (tests) | https://github.com/xunit/visualstudio.xunit |
 | bunit | 2.13.3 | MIT | Copyright (c) Egil Hansen | directly (Razor.Tests) | https://bunit.egilhansen.com |
 | Microsoft.Playwright | 1.64.1 | MIT | Copyright (c) Microsoft Corporation | directly (Docs.Screenshots, a build tool); downloads Chromium on first use, which is not part of this repository | https://github.com/microsoft/playwright-dotnet |
+| Microsoft.CodeAnalysis.PublicApiAnalyzers | 5.0.0 | MIT | Copyright (c) .NET Foundation and Contributors | directly (Abstraction), an analyzer of the build that records the public API (ADR 0052); nothing of it ships | https://github.com/dotnet/roslyn |
 | CommunityToolkit.Aspire.Hosting.MailPit | 13.6.1 | MIT | Copyright (c) .NET Foundation and Contributors | directly (AppHost), optional dev container | https://github.com/CommunityToolkit/Aspire |
 | IdentityServerNET.Aspire.Hosting | 7.26.2902 | Apache-2.0 | Copyright (c) 2026 Jürgen Gstaltmaier | directly (AppHost), optional dev container | https://github.com/jugstalt/identityservernet |
 | Microsoft.NET.Test.Sdk, Microsoft.AspNetCore.TestHost | 18.11.0 / 10.0.14 | MIT | Copyright (c) Microsoft Corporation | directly (tests) | https://github.com/microsoft/vstest |

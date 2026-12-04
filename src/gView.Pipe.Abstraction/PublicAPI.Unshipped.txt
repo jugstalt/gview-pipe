@@ -1,0 +1,4 @@
+#nullable enable
+gView.Pipe.Abstraction.Data.IPipeGeometryPreview
+gView.Pipe.Abstraction.Data.IPipeGeometryPreview.CanProject(int srs) -> bool
+gView.Pipe.Abstraction.Data.IPipeGeometryPreview.ToWgs84(System.Collections.Generic.IReadOnlyList<System.Text.Json.Nodes.JsonObject!>! geometries, int srs) -> System.Collections.Generic.IReadOnlyList<System.Text.Json.Nodes.JsonObject?>!

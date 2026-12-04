@@ -47,6 +47,8 @@ Das Log zeigt eine Warnung, die mit `Plugins:` beginnt, wenn ein Plugin
 - für eine andere Version der Verträge der App (`gView.Pipe.Abstraction`) gebaut wurde: Es wird übersprungen. Installiere eine Version des Plugins, die zur App passt.
 - für eine neuere Version derselben Verträge gebaut wurde oder für eine neuere Version einer Bibliothek, die die App mitbringt: Es wird geladen, kann aber beim Ausführen eines Nodes fehlschlagen. Aktualisiere die App oder installiere ein älteres Plugin.
 
+Beim Start nennt das Log auch die Version der Verträge, die die App mitbringt (`Plugins: host provides gView.Pipe.Abstraction 0.1.2`), und die, gegen die jedes Plugin gebaut wurde. Die Verträge haben eine eigene Version: Ein Update der App lässt Plugins weiterlaufen, solange diese Version in derselben Linie bleibt.
+
 ## Plugins von Dritten
 
 Kopiere den Plugin-Ordner nach `plugins\`. Installiere nur Plugins aus Quellen, denen du vertraust: Ein Plugin läuft mit den Rechten der App und kann alles tun, was die App kann. Wie man eines schreibt, steht im [Entwicklerhandbuch](../developer-guide/index.md) (nur auf Englisch).

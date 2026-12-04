@@ -6,6 +6,7 @@ n8n-like workflow app on Blazor (.NET 10). The structure follows the sibling rep
 
 - `gView.Pipe.Abstraction`: plugin SDK (contracts, attributes, models).
   - No UI dependencies, and it must stay small: plugins share it with the host.
+  - Its version is its own (`<Version>` in its project file, not the app's; ADR 0052). Public API is listed in `PublicAPI.Shipped.txt`/`PublicAPI.Unshipped.txt` (PublicApiAnalyzers, an unlisted symbol breaks the build). While 0.x an addition raises the patch, a change or removal the minor; `PublicApiVersionTests` checks it against `PipeApiShippedVersion`. `./build.cmd PackAbstraction` packs it into `artifacts/packages` for gview-gis.
 - `gView.Pipe.Core`: engine, plugin catalog/loader, expression evaluator, scheduler, trigger manager, memory and file stores.
   - Headless, no Blazor.
 - `gView.Pipe.AspNetCore`: ASP.NET Core integration. `app.MapPipeWebhooks()` maps the webhook route (see ADR 0008). `AddPipeApi()` and `app.MapPipeApi()` add the REST API under `/api/v1` with its own API keys and `/api/v1/openapi.json` (see ADR 0020). `AddPipeAuthentication()`, `UsePipeAuthentication()`, `MapPipeAuthentication()` and `RequirePipeAuthorization()` add the login of the UI (none, forms or OIDC, see ADR 0014); the static pages `/account/login` and `/account/denied` live in the Shell. This is the only place with HTTP types; Core stays free of ASP.NET.

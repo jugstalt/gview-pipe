@@ -62,6 +62,23 @@ The host provides its own `gView.Pipe.Abstraction`. When loading a plugin it com
 
 While the version starts with `0.`, the minor counts as the major: a plugin built against `0.2.x` doesn't load in a host with `0.1.x`, and the other way round. Within a major, contracts are only added to.
 
+The Abstraction has a version of its own, apart from the version of the app: a new release of the app doesn't change the line plugins are checked against. The log names both at start (`Plugins: host provides gView.Pipe.Abstraction 0.1.2`, and for each plugin the version it was built against).
+
+### Changing a contract
+
+The public API of the Abstraction is recorded in `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` next to its project file. A public type or member that isn't listed there, or one that is listed but gone, breaks the build; the IDE offers to add the line.
+
+| Change | Version (while `0.x`) |
+|---|---|
+| a new type or member | the patch, e.g. `0.1.1` → `0.1.2` |
+| a member changed or removed | the minor, e.g. `0.1.2` → `0.2.0`: a new line, plugins must be rebuilt |
+
+The version is the `<Version>` in `src/gView.Pipe.Abstraction/gView.Pipe.Abstraction.csproj`; `PipeApiShippedVersion` there is the version `PublicAPI.Shipped.txt` describes. A test checks that the two fit the unshipped lines. Shipping a version moves the lines of `PublicAPI.Unshipped.txt` into `PublicAPI.Shipped.txt` and sets `PipeApiShippedVersion`, in one commit.
+
+### The package
+
+The package isn't on nuget.org yet. `./build.cmd PackAbstraction` writes `artifacts/packages/gView.Pipe.Abstraction.<version>.nupkg`; a plugin in another repository, e.g. the gView GIS plugin, restores it from there.
+
 ## Services and options
 
 Implement `IPipePluginStartup` (public, parameterless constructor) to register services:
