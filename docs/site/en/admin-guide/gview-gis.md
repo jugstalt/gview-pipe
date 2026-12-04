@@ -1,6 +1,6 @@
 # gView GIS plugin
 
-The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features**, **Feature Class** and **Copy Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, the nodes **Geometry Fields** and **Validate Geometry**, the node **Network Trace**, the nodes **Render Map** and **Seed Tile Cache** for a gView Server, and the credential types **gView Datasource**, **gView Network** and **gView Server**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files, gView feature databases, GML, WFS, KML and DXF. A feature travels as a GeoJSON item.
+The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features**, **Feature Class** and **Copy Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, the nodes **Geometry Fields**, **Validate Geometry** and **Check Topology**, the node **Network Trace**, the nodes **Render Map** and **Seed Tile Cache** for a gView Server, and the credential types **gView Datasource**, **gView Network** and **gView Server**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files, gView feature databases, GML, WFS, KML and DXF. A feature travels as a GeoJSON item.
 
 The plugin is part of gView GIS, not of the Pipe download. It uses the gView assemblies next to it, so gView GIS has to be installed on the same machine.
 
@@ -137,7 +137,7 @@ The GeoJSON dataset of gView has text fields only, and Copy takes the schema of 
 
 ## Spatial operations
 
-**Geometry** changes each item (buffer, offset curve, smooth, point at distance, centroid, hull, simplify, make valid, densify, remove holes, reproject, bounding box, snap to grid, area, length and vertex count) or splits it into its parts, vertices or grid cells, **Spatial Aggregate** computes from all items together (dissolve by fields with aggregates, union, Voronoi, Delaunay, hulls, line merge, polygonize, node lines, snap together), and **Spatial Join** combines the items of its inputs `main` and `overlay` (intersect, clip, difference, cut, join of properties, locate along line, snap). They need no data source: they work on the GeoJSON items, e.g. the output of Read Features, or on [record sets](#record-sets).
+**Geometry** changes each item (buffer, offset curve, smooth, point at distance, centroid, hull, simplify, make valid, densify, remove holes, reproject, bounding box, snap to grid, area, length and vertex count) or splits it into its parts, vertices or grid cells, **Spatial Aggregate** computes from all items together (dissolve by fields with aggregates, union, Voronoi, Delaunay, hulls, line merge, polygonize, node lines, snap together, overlay areas), and **Spatial Join** combines the items of its inputs `main` and `overlay` (intersect, clip, difference, cut, join of properties, locate along line, snap). They need no data source: they work on the GeoJSON items, e.g. the output of Read Features, or on [record sets](#record-sets).
 
 - They compute in the coordinates of the items. Buffers, areas, lengths and distances need a projected coordinate system in meters: items with a geographic `srs` such as 4326 are refused. Read them with a *Target SRS* such as 31256, or project them with *Reproject* (see [Converting, projecting and checking](#converting-projecting-and-checking)).
 - Items with different `srs` in one node are an error; nothing is projected silently.
@@ -185,6 +185,26 @@ Data from surveys and conversions rarely fits together exactly. Tolerances are i
 
 A network for Network Trace from lines that were drawn without nodes: `Read Features (lines)` → `Spatial Aggregate (Node lines, Tolerance 0.05)` → `Validate Geometry` → `Write Features (Target File)` or `Network Trace`.
 
+### Overlay of all areas
+
+**Overlay areas** (Spatial Aggregate) lays all polygons of the input on top of each other: every piece of the plane that a different set of polygons covers becomes one feature. Two zones that overlap give three pieces: zone A only, A and B, B only.
+
+| Property | Value |
+|---|---|
+| `overlaps` | how many polygons cover the piece |
+| `ids` | their item ids, in input order |
+| `sources` | with *Properties* **List** (default): `[{ "id": 1, "properties": { "zone": "residential" } }, …]`, the polygons above the piece |
+
+- *Properties* **First** puts the properties of the first polygon above the piece into it, flat, e.g. after sorting by priority; **None** leaves only `overlaps` and `ids`.
+- *Gaps* also gives the areas enclosed by the polygons but covered by none, with `overlaps` 0 and the ids of the polygons around them in `ids`. A hole that no other polygon fills counts too.
+- To overlay several layers, merge them in front with a property that names the layer; it comes along in `sources`.
+- *Group by* overlays each group by itself, e.g. per cadastral district; the group values come first in the properties. Lines and points are left out, with a warning.
+- *Grid size* (Advanced, e.g. 0.001) is the grid the borders are noded on, so borders that differ in the last digits give no slivers. Pieces are never dropped by size.
+- All polygons of a group are in memory; a group with more than *Max features* (Advanced, default 200,000) fails before the overlay. Overlay large data per group.
+- Point on area and line on area need no overlay: Spatial Join with Join (Within) and Intersect do them.
+
+Conflicts of planning zones: `Read Features (zones)` → `Spatial Aggregate (Overlay areas)` → `If (overlaps > 1)` → `Write Features` of a conflict layer.
+
 ## Converting, projecting and checking
 
 Data from a CSV or Excel file, a SQL table or an API has no geometry yet, and some targets want none. **Geometry Fields** converts between geometry and plain fields, **Geometry** projects, and **Validate Geometry** tells which geometries are broken and why. All three work on items and on [record sets](#record-sets).
@@ -213,6 +233,42 @@ Data from a CSV or Excel file, a SQL table or an API has no geometry yet, and so
 - Validate only reports. To repair, put Geometry with *Make valid* in front of it or behind Invalid, and check again.
 
 A CSV of shafts with GPS coordinates into a gView feature class: `Extract from File (CSV)` → `Geometry Fields (Point from X/Y, lon/lat, 4326)` → `Geometry (Reproject, 31256)` → `Validate Geometry` → `Write Features`. A check of a feature class: `Read Features (Record set)` → `Validate Geometry (Issue points)` → Invalid into `Write Features` of an error layer.
+
+## Checking topology
+
+Validate Geometry checks each feature by itself. **Check Topology** checks the features of one input against each other: the faults that lie *between* features. Switch on the rules you rely on; each is off by default.
+
+| Rule | Geometry | Finds | Issue geometry |
+|---|---|---|---|
+| *Overlaps* | polygons | areas covered by more than one polygon | the overlap |
+| *Gaps* | polygons | areas enclosed by the polygons but covered by none | the gap |
+| *Dangles* | lines | ends that touch no other line | the end point |
+| *Undershoots* | lines | dangles within *Tolerance* of another line, e.g. 3 cm short of the main | the line from the end to the nearest point |
+| *Overshoots* | lines | ends that run less than *Tolerance* past the last line they cross | the piece beyond |
+| *Missing nodes* | lines | lines that cross, or a line that ends on another one, without a vertex of both there | the point |
+| *Overlapping lines* | lines | parts that two lines share | the shared part |
+| *Pseudo nodes* | lines | a point where exactly two line ends meet and nothing else | the point |
+| *Duplicates* | all | features with an equal geometry; with *Tolerance* after rounding to it | the geometry |
+
+The outputs:
+
+- **Valid**: the features without an issue, as they came in.
+- **Invalid**: the features with at least one issue, with the rules they break in *Issues property* (`topology_issues` by default), e.g. `["Overlaps", "Dangles"]`.
+- **Issues**: one item per issue, the issue geometry with `rule`, `ids` (the features involved) and `area` or `length`. An issue between two features is one issue with both ids. Write it into an error layer, or look at it in the data inspector.
+
+```json
+{ "type": "Feature", "geometry": { "type": "LineString", "coordinates": [[5, 0.03], [5, 0]] },
+  "properties": { "rule": "Undershoots", "ids": [1, 2], "length": 0.03 }, "srs": 31256 }
+```
+
+- *Tolerance* is in units of the srs and needs a projected srs, e.g. 0.05 for 5 cm. Undershoots and Overshoots need it.
+- The input **End points** takes features at which a line may end, e.g. cabinets, buildings or end devices: a line ending there (within *Tolerance*) is no dangle, and a feature there explains a pseudo node, e.g. a valve between two pipe sections.
+- *Min area* (Advanced) ignores smaller overlaps and gaps, e.g. 0.01 m² of rounding noise; *Grid size* (Advanced) is the grid of the overlay behind Overlaps and Gaps. Gaps are only enclosed areas: whether the polygons fill a municipality is Spatial Join *Difference* of the municipality and the dissolved polygons.
+- Rules between two layers, such as "every valve lies on a main", are Spatial Join with *Covered by* and *Unmatched* **Output**.
+- All features are in memory, record sets too (sets in give sets out). *Max issues* (Advanced, default 100,000) stops a run on data that is broken through and through.
+- Check Topology never changes geometry. To repair: Snap and Snap together for undershoots and gaps, Node lines for missing nodes, Line merge for pseudo nodes, Overlay areas with an If and Dissolve to give an overlap to one polygon. Check again afterwards.
+
+A network before the build: `Read Features (lines)` → `Check Topology (Dangles, Undershoots, Missing nodes, Tolerance 0.05; End points: the house connections)` → Issues into `Write Features` of an error layer, Valid → `Network Trace` or the build in gView.
 
 ## Network trace
 

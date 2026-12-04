@@ -1,6 +1,6 @@
 # gView-GIS-Plugin
 
-Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features**, **Feature Class** und **Copy Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join**, die Nodes **Geometry Fields** und **Validate Geometry**, den Node **Network Trace**, die Nodes **Render Map** und **Seed Tile Cache** für einen gView Server und die Credential-Typen **gView Datasource**, **gView Network** und **gView Server**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien, gView-Feature-Datenbanken, GML, WFS, KML und DXF. Ein Feature wandert als GeoJSON-Item.
+Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features**, **Feature Class** und **Copy Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join**, die Nodes **Geometry Fields**, **Validate Geometry** und **Check Topology**, den Node **Network Trace**, die Nodes **Render Map** und **Seed Tile Cache** für einen gView Server und die Credential-Typen **gView Datasource**, **gView Network** und **gView Server**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien, gView-Feature-Datenbanken, GML, WFS, KML und DXF. Ein Feature wandert als GeoJSON-Item.
 
 Das Plugin gehört zu gView GIS, nicht zum Pipe-Download. Es benutzt die gView-Assemblies neben sich, deshalb muss gView GIS auf derselben Maschine installiert sein.
 
@@ -137,7 +137,7 @@ Das GeoJSON-Dataset von gView hat nur Textfelder, und Copy nimmt das Schema sein
 
 ## Räumliche Operationen
 
-**Geometry** ändert jedes Item (Buffer, Parallelkurve, Glätten, Punkt bei Abstand, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Löcher entfernen, Umprojizieren, Bounding Box, Einrasten am Raster, Fläche, Länge und Anzahl der Stützpunkte) oder zerlegt es in seine Teile, Stützpunkte oder Rasterzellen, **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen, Polygonize, Linien verknoten, gemeinsames Einrasten), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Zerschneiden, Übernahme von Properties, Lage entlang einer Linie, Einrasten). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features, oder auf [Record-Sets](#record-sets).
+**Geometry** ändert jedes Item (Buffer, Parallelkurve, Glätten, Punkt bei Abstand, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Löcher entfernen, Umprojizieren, Bounding Box, Einrasten am Raster, Fläche, Länge und Anzahl der Stützpunkte) oder zerlegt es in seine Teile, Stützpunkte oder Rasterzellen, **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen, Polygonize, Linien verknoten, gemeinsames Einrasten, Überlagerung aller Flächen), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Zerschneiden, Übernahme von Properties, Lage entlang einer Linie, Einrasten). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features, oder auf [Record-Sets](#record-sets).
 
 - Sie rechnen in den Koordinaten der Items. Buffer, Flächen, Längen und Abstände brauchen ein projiziertes Koordinatensystem in Metern: Items mit einem geographischen `srs` wie 4326 werden abgelehnt. Lies sie mit einem *Target SRS* wie 31256, oder projiziere sie mit *Reproject* (siehe [Umwandeln, projizieren und prüfen](#umwandeln-projizieren-und-prufen)).
 - Items mit verschiedenem `srs` in einem Node sind ein Fehler; nichts wird still umgerechnet.
@@ -185,6 +185,26 @@ Daten aus Vermessungen und Umwandlungen passen selten genau zusammen. Toleranzen
 
 Ein Netz für Network Trace aus Linien, die ohne Knoten gezeichnet wurden: `Read Features (Linien)` → `Spatial Aggregate (Node lines, Tolerance 0.05)` → `Validate Geometry` → `Write Features (Target File)` oder `Network Trace`.
 
+### Überlagerung aller Flächen
+
+**Overlay areas** (Spatial Aggregate) legt alle Polygone des Eingangs übereinander: Jedes Stück der Ebene, das eine andere Menge von Polygonen bedeckt, wird ein Feature. Zwei Zonen, die sich überlappen, ergeben drei Stücke: nur Zone A, A und B, nur B.
+
+| Property | Wert |
+|---|---|
+| `overlaps` | wie viele Polygone das Stück bedecken |
+| `ids` | ihre Item-IDs, in der Reihenfolge der Eingabe |
+| `sources` | mit *Properties* **List** (Standard): `[{ "id": 1, "properties": { "zone": "residential" } }, …]`, die Polygone über dem Stück |
+
+- *Properties* **First** übernimmt die Properties des ersten Polygons über dem Stück flach, zum Beispiel nach einer Sortierung nach Priorität; **None** lässt nur `overlaps` und `ids`.
+- *Gaps* liefert auch die Flächen, die von den Polygonen umschlossen, aber von keinem bedeckt sind, mit `overlaps` 0 und den IDs der Polygone rundherum in `ids`. Ein Loch, das kein anderes Polygon füllt, zählt auch.
+- Um mehrere Layer zu überlagern, führe sie vorher zusammen, mit einer Property, die den Layer nennt; sie kommt in `sources` mit.
+- *Group by* überlagert jede Gruppe für sich, zum Beispiel je Katastralgemeinde; die Gruppenwerte stehen vorne in den Properties. Linien und Punkte bleiben mit einer Warnung draußen.
+- *Grid size* (Advanced, zum Beispiel 0.001) ist das Raster, auf dem die Grenzen verknotet werden, damit Grenzen, die sich in den letzten Stellen unterscheiden, keine Splitter ergeben. Stücke werden nie nach Größe verworfen.
+- Alle Polygone einer Gruppe liegen im Speicher; eine Gruppe mit mehr als *Max features* (Advanced, Standard 200.000) schlägt vor der Überlagerung fehl. Überlagere große Daten je Gruppe.
+- Punkt auf Fläche und Linie auf Fläche brauchen keine Überlagerung: Das machen Spatial Join mit Join (Within) und Intersect.
+
+Konflikte von Widmungszonen: `Read Features (Zonen)` → `Spatial Aggregate (Overlay areas)` → `If (overlaps > 1)` → `Write Features` eines Konflikt-Layers.
+
 ## Umwandeln, projizieren und prüfen
 
 Daten aus einer CSV- oder Excel-Datei, einer SQL-Tabelle oder einer API haben noch keine Geometrie, und manche Ziele wollen keine. **Geometry Fields** wandelt zwischen Geometrie und einfachen Feldern um, **Geometry** projiziert, und **Validate Geometry** sagt, welche Geometrien fehlerhaft sind und warum. Alle drei arbeiten auf Items und auf [Record-Sets](#record-sets).
@@ -213,6 +233,42 @@ Daten aus einer CSV- oder Excel-Datei, einer SQL-Tabelle oder einer API haben no
 - Validate meldet nur. Zum Reparieren setze Geometry mit *Make valid* davor oder hinter Invalid, und prüfe noch einmal.
 
 Eine CSV-Datei von Schächten mit GPS-Koordinaten in eine gView-Featureclass: `Extract from File (CSV)` → `Geometry Fields (Point from X/Y, lon/lat, 4326)` → `Geometry (Reproject, 31256)` → `Validate Geometry` → `Write Features`. Eine Prüfung einer Featureclass: `Read Features (Record set)` → `Validate Geometry (Issue points)` → Invalid in `Write Features` eines Fehler-Layers.
+
+## Topologie prüfen
+
+Validate Geometry prüft jedes Feature für sich. **Check Topology** prüft die Features eines Eingangs gegeneinander: die Fehler, die *zwischen* Features liegen. Schalte die Regeln ein, auf die du dich verlässt; jede ist standardmäßig aus.
+
+| Regel | Geometrie | Findet | Geometrie des Problems |
+|---|---|---|---|
+| *Overlaps* | Polygone | Flächen, die mehr als ein Polygon bedeckt | die Überlappung |
+| *Gaps* | Polygone | Flächen, die von den Polygonen umschlossen, aber von keinem bedeckt sind | die Lücke |
+| *Dangles* | Linien | Enden, die keine andere Linie berühren | der Endpunkt |
+| *Undershoots* | Linien | offene Enden innerhalb der *Tolerance* einer anderen Linie, zum Beispiel 3 cm vor der Hauptleitung | die Linie vom Ende zum nächsten Punkt |
+| *Overshoots* | Linien | Enden, die weniger als *Tolerance* über die letzte gekreuzte Linie hinausgehen | das Stück darüber hinaus |
+| *Missing nodes* | Linien | Linien, die sich kreuzen, oder eine Linie, die auf einer anderen endet, ohne Stützpunkt beider dort | der Punkt |
+| *Overlapping lines* | Linien | Teile, die zwei Linien gemeinsam haben | der gemeinsame Teil |
+| *Pseudo nodes* | Linien | ein Punkt, an dem genau zwei Linienenden zusammentreffen und sonst nichts | der Punkt |
+| *Duplicates* | alle | Features mit gleicher Geometrie; mit *Tolerance* nach Runden darauf | die Geometrie |
+
+Die Ausgänge:
+
+- **Valid**: die Features ohne Problem, wie sie kamen.
+- **Invalid**: die Features mit mindestens einem Problem, mit den verletzten Regeln in *Issues property* (Standard `topology_issues`), zum Beispiel `["Overlaps", "Dangles"]`.
+- **Issues**: ein Item je Problem, die Geometrie des Problems mit `rule`, `ids` (die beteiligten Features) und `area` oder `length`. Ein Problem zwischen zwei Features ist ein Problem mit beiden IDs. Schreibe es in einen Fehler-Layer oder sieh es im Daten-Inspektor an.
+
+```json
+{ "type": "Feature", "geometry": { "type": "LineString", "coordinates": [[5, 0.03], [5, 0]] },
+  "properties": { "rule": "Undershoots", "ids": [1, 2], "length": 0.03 }, "srs": 31256 }
+```
+
+- *Tolerance* ist in Einheiten des srs und braucht ein projiziertes srs, zum Beispiel 0.05 für 5 cm. Undershoots und Overshoots brauchen sie.
+- Der Eingang **End points** nimmt Features, an denen eine Linie enden darf, zum Beispiel Kästen, Gebäude oder Endgeräte: Eine Linie, die dort endet (innerhalb der *Tolerance*), ist kein offenes Ende, und ein Feature dort erklärt einen Pseudoknoten, zum Beispiel ein Schieber zwischen zwei Rohrabschnitten.
+- *Min area* (Advanced) übergeht kleinere Überlappungen und Lücken, zum Beispiel 0,01 m² Rundungsrauschen; *Grid size* (Advanced) ist das Raster der Überlagerung hinter Overlaps und Gaps. Lücken sind nur umschlossene Flächen: Ob die Polygone eine Gemeinde füllen, ist Spatial Join *Difference* von Gemeinde und den vereinigten Polygonen.
+- Regeln zwischen zwei Layern, etwa „jeder Schieber liegt auf einer Leitung“, sind Spatial Join mit *Covered by* und *Unmatched* **Output**.
+- Alle Features liegen im Speicher, auch Record-Sets (Sets hinein ergeben Sets heraus). *Max issues* (Advanced, Standard 100.000) stoppt einen Lauf auf durch und durch fehlerhaften Daten.
+- Check Topology ändert nie eine Geometrie. Zum Reparieren: Snap und Snap together für Undershoots und Lücken, Node lines für fehlende Knoten, Line merge für Pseudoknoten, Overlay areas mit einem If und Dissolve, um eine Überlappung einem Polygon zuzuschlagen. Prüfe danach erneut.
+
+Ein Netz vor dem Bauen: `Read Features (Linien)` → `Check Topology (Dangles, Undershoots, Missing nodes, Tolerance 0.05; End points: die Hausanschlüsse)` → Issues in `Write Features` eines Fehler-Layers, Valid → `Network Trace` oder das Bauen in gView.
 
 ## Netzwerk-Trace
 
