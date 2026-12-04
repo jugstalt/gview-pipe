@@ -43,6 +43,7 @@ The first release, 0.1.0. Until it is tagged, everything below is part of it.
 - Workflow groups with tiles on the start page and a search over all workflows (ADR 0010).
 - Credentials, encrypted with ASP.NET Data Protection (ADR 0006).
 - Record sets: one item that stands for millions of records in the temp folder of the run. The SQL node outputs them (*Record set*, read now or on demand), Filter, If, Switch, Set and Limit process their records and output sets again, the Record Set node caches them or turns them into items and back. `$set` in expressions, errors per record by the error setting of the node, schema and preview in the set item, binary fields with converters from plugins; query sets are signed so that data from outside can't run a query. `gView.Pipe.Abstraction` has its own version, 0.1.1 (ADR 0049).
+- Compare Datasets node: compares two inputs by key into Added, Changed, Deleted and (optionally) Unchanged, e.g. to keep a target in step with its source. All fields or chosen ones, geometries with coordinates rounded to a precision, the names of the changed fields on request; works on record sets with only key and checksum of the old input in memory; empty or duplicate keys follow the error setting. Sample workflow *Dataset Sync* (ADR 0050).
 
 **Plugins**
 - Plugin SDK `gView.Pipe.Abstraction`, external plugins from a folder, each in its own load context (ADR 0003).

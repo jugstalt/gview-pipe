@@ -40,6 +40,7 @@ static public class PipeBuiltInNodes
     public const string EmailTrigger = "916f55de-e11d-43cf-84c8-3afdebe6498d";
     public const string Result = "d93e7a58-1f06-4b2c-8a4d-6c0b51e92a7f";
     public const string RecordSet = "5c2e8f14-7a3b-4d96-b0e1-3f7a9c4d2e85";
+    public const string CompareDatasets = "4f65fcb1-c561-4dfa-bc64-bd248ae67227";
 }
 
 /// <summary>Ids of the built-in credential types.</summary>

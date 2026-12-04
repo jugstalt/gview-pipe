@@ -43,6 +43,28 @@ Schreibt Items in einen Anhang (`data`, Dateiname in *File name*, mit Ausdrücke
 - **XML** schreibt alle Items als *Item element* unter *Root element* (`<items><item>…</item></items>`), oder ein Dokument pro Item. Ein von Extract from File gelesenes Item (`{ "order": { … } }`) wird mit derselben Wurzel zurückgeschrieben.
 - **Text** schreibt das Feld *Text field* (`text`) der Items, eines pro Zeile.
 
+## Compare Datasets
+
+Vergleicht zwei Eingänge über einen Schlüssel und sagt, was hinzugekommen, geändert und gelöscht ist. So lässt sich etwa eine Zieltabelle mit ihrer Quelle abgleichen, oder man sieht, was sich zwischen dem Export von gestern und dem von heute geändert hat. Das Beispiel **Dataset Sync** zeigt es ([Rezepte](recipes.md#dataset-sync)).
+
+- Der Eingang **Old** bekommt, was jetzt da ist, etwa das Ziel, das aktualisiert werden soll. Der Eingang **New** bekommt, was es werden soll, etwa die Quelle.
+- **Added** bekommt die Datensätze, die nur New hat (zum Einfügen). **Changed** bekommt die, die beide haben, aber mit anderen Werten (zum Aktualisieren). **Deleted** bekommt die, die nur Old hat (zum Löschen). Mit *Output unchanged* kommt der Ausgang **Unchanged** dazu. Er ist aus, weil er meist der größte ist und niemand ihn braucht.
+- Added, Changed und Unchanged geben den Datensatz aus New aus, Deleted den aus Old.
+
+*Key fields* bestimmen einen Datensatz auf beiden Eingängen, z. B. `customer_no` oder `line_id`. Mehrere Felder zusammen sind möglich. Bei Features (GeoJSON) ist der Schlüssel eine Property, und `id` ist die Objekt-Id. Ein Schlüssel als Zahl und dieselbe Zahl als Text passen zusammen (`7` und `"7"`).
+
+Was einen Datensatz zu „geändert“ macht:
+
+- *Compare* = *All fields* vergleicht alle Felder, die beide Eingänge haben, außer dem Schlüssel und den *Ignore fields* (z. B. `updated_at`). Eine Spalte, die nur eine Seite hat, zählt nicht. Bei Features sind das die Properties. Die Objekt-Id zählt nicht, deshalb passen Features, die in eine andere Datenbank kopiert wurden, weiterhin zusammen.
+- *These fields* vergleicht nur die angegebenen Felder. Ein Feld, das nur eine Seite hat, zählt als Unterschied.
+- Zahlen werden nach Wert verglichen (`1` ist gleich `1.0`), ein fehlendes Feld ist gleich `null`, und Text wird exakt verglichen. Wenn Groß- und Kleinschreibung oder Leerzeichen keine Rolle spielen, bereinigt man sie vor dem Vergleich mit Set.
+- *Compare geometry* (an) vergleicht auch die Geometrien. Dabei werden die Koordinaten auf *Precision* gerundet (`0.001` in Einheiten des Koordinatensystems, z. B. ein Millimeter), so dass dieselbe Linie aus zwei Datenquellen gleich ist. Der Vergleich folgt den Koordinaten in ihrer Reihenfolge: Ein Polygon, dessen Ring an einem anderen Stützpunkt beginnt, gilt als geändert. Beide Eingänge brauchen dasselbe Koordinatensystem; projiziert wird beim Lesen.
+- *Changed fields property* (unter *Advanced*, z. B. `changed_fields`) schreibt die Namen der abweichenden Felder in die geänderten Datensätze, z. B. `city,geometry`.
+
+Die Eingänge können Items oder [Record-Sets](expressions.md#record-sets) sein. Liegt auf einem der beiden Eingänge ein Record-Set, ist jeder Ausgang ein Record-Set. So lassen sich Millionen von Datensätzen mit wenig Speicher vergleichen: Von Old bleiben nur Schlüssel und Prüfsumme im Speicher, etwa 60 MB pro Million Datensätze. Old und New werden je zweimal gelesen. Ein Set, das bei Bedarf gelesen wird, führt seine Abfrage also mehrmals aus; wenn das teuer ist, legt man es vorher mit dem Record-Set-Node im Cache ab.
+
+Ein Schlüssel, der leer ist oder auf einem Eingang zweimal vorkommt, lässt sich nicht zuordnen. Mit der Fehlereinstellung *Stop* bricht der Node ab und nennt den Schlüssel. Mit *Error output* gehen diese Datensätze mit dem Grund an den Fehlerausgang, und für diesen Schlüssel passiert sonst nichts: Er wird weder aktualisiert noch gelöscht. Mit *Continue* werden sie mit einer Warnung im Log ausgelassen.
+
 ## Date & Time
 
 Arbeitet mit einem Datum und schreibt das Ergebnis in *Target field*.

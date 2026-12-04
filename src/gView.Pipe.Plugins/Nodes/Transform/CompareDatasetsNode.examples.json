@@ -1,0 +1,47 @@
+[
+  {
+    "title": "What a target table needs to be like its source",
+    "description": "Old is the target, New the source. Added goes to an insert, Changed to an update and Deleted to a delete, e.g. three Write Features or SQL nodes.",
+    "parameters": { "keyFields": [ "customer_no" ] },
+    "input": {
+      "old": [
+        { "customer_no": 1, "name": "Anna", "city": "Graz" },
+        { "customer_no": 2, "name": "Ben", "city": "Linz" },
+        { "customer_no": 3, "name": "Cleo", "city": "Wien" }
+      ],
+      "new": [
+        { "customer_no": 1, "name": "Anna", "city": "Graz" },
+        { "customer_no": 2, "name": "Ben", "city": "Salzburg" },
+        { "customer_no": 4, "name": "Dan", "city": "Wels" }
+      ]
+    },
+    "output": {
+      "added": [ { "customer_no": 4, "name": "Dan", "city": "Wels" } ],
+      "changed": [ { "customer_no": 2, "name": "Ben", "city": "Salzburg" } ],
+      "deleted": [ { "customer_no": 3, "name": "Cleo", "city": "Wien" } ]
+    }
+  },
+  {
+    "title": "Features of two databases, with the fields that changed",
+    "description": "The object ids differ between the databases, so the features are matched by line_id. Coordinates are compared to the millimetre, so L1 is unchanged although its start lies 0.4 mm apart.",
+    "parameters": { "keyFields": [ "line_id" ], "precision": 0.001, "outputUnchanged": true, "changedFieldsProperty": "changed_fields" },
+    "input": {
+      "old": [
+        { "type": "Feature", "id": 10, "properties": { "line_id": "L1", "status": "active" }, "geometry": { "type": "LineString", "coordinates": [ [ 0, 0 ], [ 100, 0 ] ] } },
+        { "type": "Feature", "id": 11, "properties": { "line_id": "L2", "status": "active" }, "geometry": { "type": "LineString", "coordinates": [ [ 0, 10 ], [ 100, 10 ] ] } }
+      ],
+      "new": [
+        { "type": "Feature", "id": 501, "properties": { "line_id": "L1", "status": "active" }, "geometry": { "type": "LineString", "coordinates": [ [ 0.0004, 0 ], [ 100, 0 ] ] } },
+        { "type": "Feature", "id": 502, "properties": { "line_id": "L2", "status": "planned" }, "geometry": { "type": "LineString", "coordinates": [ [ 0, 12 ], [ 100, 12 ] ] } }
+      ]
+    },
+    "output": {
+      "changed": [
+        { "type": "Feature", "id": 502, "properties": { "line_id": "L2", "status": "planned", "changed_fields": "status,geometry" }, "geometry": { "type": "LineString", "coordinates": [ [ 0, 12 ], [ 100, 12 ] ] } }
+      ],
+      "unchanged": [
+        { "type": "Feature", "id": 501, "properties": { "line_id": "L1", "status": "active" }, "geometry": { "type": "LineString", "coordinates": [ [ 0.0004, 0 ], [ 100, 0 ] ] } }
+      ]
+    }
+  }
+]

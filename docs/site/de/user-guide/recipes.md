@@ -59,6 +59,12 @@ Schreibt Bestellungen als CSV-Datei in den freigegebenen Ordner `files` (`export
 
 Erzeugt zwei Bestellungen, setzt ein Fälligkeitsdatum 14 Tage später und formatiert es für Wien, ergänzt eine SHA-256-Prüfsumme, schreibt die Bestellungen als CSV-Anhang, packt und entpackt ihn als ZIP und liest das CSV wieder ein. Kein Ordner ist beteiligt: Die Dateien existieren nur als Anhänge des Laufs. Siehe [Dateien und Daten](data.md).
 
+## Dataset Sync
+
+*Code (Ziel) und Code (Quelle) → Compare Datasets → Log pro Ausgang.* [Herunterladen](../../downloads/workflows/dataset-sync.json)
+
+Vergleicht die Kunden eines Ziels über `customer_no` mit denen seiner Quelle, wobei `updated_at` ignoriert wird. Dann schreibt es ins Log, wer eingefügt (Dan), aktualisiert (Ben, mit `city` als geändertem Feld) und gelöscht (Cleo) werden muss. Bei einem echten Abgleich lesen Read Features oder SQL die beiden Seiten, und an die Stelle der Log-Nodes treten Write Features oder SQL: *Add* für Added, *Update* für Changed, *Delete* für Deleted. Siehe [Compare Datasets](data.md#compare-datasets).
+
 ## Selbst bauen
 
 - **Eine API nach Zeitplan aufrufen:** Cron Trigger → HTTP Request → Code oder Set → Send Email.
@@ -66,3 +72,4 @@ Erzeugt zwei Bestellungen, setzt ein Fälligkeitsdatum 14 Tage später und forma
 - **Nachts ein Skript ausführen und bei einem Fehler eine Mail bekommen:** Cron Trigger → Run Script, mit einem Fehler-Workflow, der die Mail sendet.
 - **Einen CSV-Upload annehmen und als Excel zurückschicken:** Webhook Trigger → Extract from File (CSV) → deine Nodes → Convert to File (Excel) → Send Email mit dem Anhang `data`.
 - **Zeilen zwischen Datenbanken kopieren:** Cron Trigger → SQL (select) → SQL (insert, einmal pro Item).
+- **Eine Tabelle mit ihrer Quelle abgleichen:** Cron Trigger → SQL (Ziel) und SQL (Quelle) → Compare Datasets → SQL insert, update und delete, je einer pro Ausgang.

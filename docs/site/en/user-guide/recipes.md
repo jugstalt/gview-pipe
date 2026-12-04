@@ -59,6 +59,12 @@ Writes orders as a CSV file into the released folder `files` (`exports/orders-<d
 
 Builds two orders, adds a due date 14 days later and formats it for Vienna, adds a SHA-256 checksum, writes the orders as a CSV attachment, zips and unzips it and reads the CSV back. No folder is involved: the files exist only as attachments of the run. See [Files and data](data.md).
 
+## Dataset Sync
+
+*Code (target) and Code (source) → Compare Datasets → Log per output.* [Download](../../downloads/workflows/dataset-sync.json)
+
+Compares the customers of a target with those of its source by `customer_no`, ignoring `updated_at`, and logs which to insert (Dan), update (Ben, with `city` as the changed field) and delete (Cleo). In a real sync, Read Features or SQL read the two sides, and Write Features or SQL take the place of the Log nodes: *Add* for Added, *Update* for Changed, *Delete* for Deleted. See [Compare Datasets](data.md#compare-datasets).
+
 ## Build your own
 
 - **Call an API on a schedule:** Cron Trigger → HTTP Request → Code or Set → Send Email.
@@ -66,3 +72,4 @@ Builds two orders, adds a due date 14 days later and formats it for Vienna, adds
 - **Run a script nightly and get a mail on failure:** Cron Trigger → Run Script, with an error workflow that sends the mail.
 - **Accept a CSV upload and mail it back as Excel:** Webhook Trigger → Extract from File (CSV) → your nodes → Convert to File (Excel) → Send Email with the attachment `data`.
 - **Copy rows between databases:** Cron Trigger → SQL (select) → SQL (insert, once per item).
+- **Keep a table in step with its source:** Cron Trigger → SQL (target) and SQL (source) → Compare Datasets → SQL insert, update and delete, one per output.

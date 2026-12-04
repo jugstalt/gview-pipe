@@ -43,6 +43,28 @@ Writes items into an attachment (`data`, file name in *File name*, with expressi
 - **XML** writes all items as *Item element* below *Root element* (`<items><item>…</item></items>`), or one document per item. An item read by Extract from File (`{ "order": { … } }`) is written back with the same root.
 - **Text** writes the field *Text field* (`text`) of the items, one per line.
 
+## Compare Datasets
+
+Compares two inputs by key and tells what was added, changed and deleted, e.g. to keep a target table in step with its source, or to see what changed between yesterday's export and today's. The sample **Dataset Sync** shows it ([Recipes](recipes.md#dataset-sync)).
+
+- Input **Old** gets what is there now, e.g. the target to update; input **New** gets what it should become, e.g. the source.
+- **Added** gets the records only New has (to insert), **Changed** those both have but with other values (to update), **Deleted** those only Old has (to delete). *Output unchanged* adds the output **Unchanged**; it is off because it is usually the largest and nobody needs it.
+- Added, Changed and Unchanged give the record of New, Deleted the record of Old.
+
+*Key fields* identify a record on both inputs, e.g. `customer_no` or `line_id`; several fields together are possible. Of features (GeoJSON) the key is a property, and `id` is the object id. A number key and the same number as text match (`7` and `"7"`).
+
+What makes a record changed:
+
+- *Compare* = *All fields* compares every field both inputs have, except the key and *Ignore fields* (e.g. `updated_at`). A column only one side has doesn't count. Of features these are the properties; the object id doesn't count, so features copied into another database still match.
+- *These fields* compares only the fields listed; a field only one side has counts as a difference.
+- Numbers compare by value (`1` equals `1.0`), a missing field equals `null`, text compares exactly. Clean up case or spaces with Set before the comparison if they don't matter.
+- *Compare geometry* (on) compares the geometries too, with the coordinates rounded to *Precision* (`0.001` in units of the coordinate system, e.g. a millimetre), so the same line read from two data sources is equal. The comparison follows the coordinates in order: a polygon whose ring starts at another vertex counts as changed. Both inputs need the same coordinate system; project when reading.
+- *Changed fields property* (under *Advanced*, e.g. `changed_fields`) writes the names of the fields that differ into the changed records, e.g. `city,geometry`.
+
+The inputs can be items or [record sets](expressions.md#record-sets). With a record set on either input every output is a record set, so millions of records are compared with little memory: of Old only the key and a checksum stay in memory, about 60 MB for a million records. Old is read twice and New twice, so a set read on demand runs its query more than once; cache it with the Record Set node if that is expensive.
+
+A key that is empty, or that occurs twice on one input, can't be matched. With the error setting *Stop* the node fails and names the key. With *Error output* these records go to the error output with the reason, and nothing else is done for that key: it is neither updated nor deleted. With *Continue* they are left out with a warning in the log.
+
 ## Date & Time
 
 Works on a date and writes the result into *Target field*.

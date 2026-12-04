@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "dataset-sync",
+  "name": "Dataset Sync",
+  "description": "Sample: what a target needs to be like its source. Compares two lists of customers by their number and logs which to insert, update and delete; in a real sync Read Features or SQL take their place, and Write Features or SQL do the logged work.",
+  "groupId": "samples",
+  "active": false,
+  "nodes": [
+    {
+      "id": "start",
+      "name": "Start",
+      "type": "3f6c1a52-9d0e-4b7a-8c11-0a5e2f7d9b01",
+      "typeVersion": 1,
+      "parameters": {},
+      "position": { "x": 0, "y": 80 }
+    },
+    {
+      "id": "target",
+      "name": "Target (now)",
+      "type": "8e9f0a1b-2c3d-4e5f-9a6b-7c8d9e0f1a11",
+      "typeVersion": 1,
+      "parameters": {
+        "mode": "allItems",
+        "code": "return [\n  { customer_no: 1, name: 'Ada', city: 'Graz', updated_at: '2026-11-01' },\n  { customer_no: 2, name: 'Ben', city: 'Linz', updated_at: '2026-11-01' },\n  { customer_no: 3, name: 'Cleo', city: 'Wien', updated_at: '2026-11-01' }\n];"
+      },
+      "position": { "x": 240, "y": 0 }
+    },
+    {
+      "id": "source",
+      "name": "Source (should be)",
+      "type": "8e9f0a1b-2c3d-4e5f-9a6b-7c8d9e0f1a11",
+      "typeVersion": 1,
+      "parameters": {
+        "mode": "allItems",
+        "code": "return [\n  { customer_no: 1, name: 'Ada', city: 'Graz', updated_at: '2026-12-04' },\n  { customer_no: 2, name: 'Ben', city: 'Salzburg', updated_at: '2026-12-04' },\n  { customer_no: 4, name: 'Dan', city: 'Wels', updated_at: '2026-12-04' }\n];"
+      },
+      "position": { "x": 240, "y": 160 }
+    },
+    {
+      "id": "compare",
+      "name": "Compare Datasets",
+      "type": "4f65fcb1-c561-4dfa-bc64-bd248ae67227",
+      "typeVersion": 1,
+      "parameters": {
+        "keyFields": [ "customer_no" ],
+        "compare": "allFields",
+        "ignoreFields": [ "updated_at" ],
+        "changedFieldsProperty": "changed_fields"
+      },
+      "position": { "x": 520, "y": 80 }
+    },
+    {
+      "id": "insert",
+      "name": "Insert",
+      "type": "6f7a8b9c-0d1e-4f2a-b3c4-d5e6f7a8b910",
+      "typeVersion": 1,
+      "parameters": { "message": "Insert {{ $json.customer_no }} {{ $json.name }}" },
+      "position": { "x": 800, "y": 0 }
+    },
+    {
+      "id": "update",
+      "name": "Update",
+      "type": "6f7a8b9c-0d1e-4f2a-b3c4-d5e6f7a8b910",
+      "typeVersion": 1,
+      "parameters": { "message": "Update {{ $json.customer_no }} {{ $json.name }}: {{ $json.changed_fields }}" },
+      "position": { "x": 800, "y": 120 }
+    },
+    {
+      "id": "delete",
+      "name": "Delete",
+      "type": "6f7a8b9c-0d1e-4f2a-b3c4-d5e6f7a8b910",
+      "typeVersion": 1,
+      "parameters": { "message": "Delete {{ $json.customer_no }} {{ $json.name }}" },
+      "position": { "x": 800, "y": 240 }
+    }
+  ],
+  "connections": [
+    { "sourceNodeId": "start", "sourcePort": "main", "targetNodeId": "target", "targetPort": "main" },
+    { "sourceNodeId": "start", "sourcePort": "main", "targetNodeId": "source", "targetPort": "main" },
+    { "sourceNodeId": "target", "sourcePort": "main", "targetNodeId": "compare", "targetPort": "old" },
+    { "sourceNodeId": "source", "sourcePort": "main", "targetNodeId": "compare", "targetPort": "new" },
+    { "sourceNodeId": "compare", "sourcePort": "added", "targetNodeId": "insert", "targetPort": "main" },
+    { "sourceNodeId": "compare", "sourcePort": "changed", "targetNodeId": "update", "targetPort": "main" },
+    { "sourceNodeId": "compare", "sourcePort": "deleted", "targetNodeId": "delete", "targetPort": "main" }
+  ]
+}

@@ -114,6 +114,7 @@ public sealed class PluginLoadingTests : IDisposable
     [InlineData("api-demo.json")]
     [InlineData("file-export.json")]
     [InlineData("data-tools.json")]
+    [InlineData("dataset-sync.json")]
     public async Task Every_sample_workflow_runs_manually(string file)
     {
         // all samples are stored, so samples calling others (sub-workflows) find them
@@ -153,6 +154,18 @@ public sealed class PluginLoadingTests : IDisposable
         // Linus (FI) matches no case and goes to the unconnected fallback port
         Assert.Equal([144.0, 372.0, 47.6], execution.Output("merge").Select(j => j["gross"]!.GetValue<double>()));
         Assert.Equal(3, execution.NodeRuns["log"].Logs.Count(l => l.Message.Contains("Order")));
+    }
+
+    [Fact]
+    public async Task Dataset_sync_sample_logs_what_to_insert_update_and_delete()
+    {
+        var workflow = PipeJson.Deserialize<PipeWorkflow>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Samples", "dataset-sync.json")))!;
+
+        var execution = await PluginTestHost.RunAsync(workflow);
+
+        Assert.Contains(execution.NodeRuns["insert"].Logs, l => l.Message.Contains("Insert 4 Dan"));
+        Assert.Contains(execution.NodeRuns["update"].Logs, l => l.Message.Contains("Update 2 Ben: city"));
+        Assert.Contains(execution.NodeRuns["delete"].Logs, l => l.Message.Contains("Delete 3 Cleo"));
     }
 
     [Fact]
