@@ -11,6 +11,7 @@ These packages are part of the built application (`gView.Pipe.Shell` and the lib
 | MudBlazor | 9.12.0 | MIT | Copyright (c) 2021 MudBlazor | directly (Razor, Shell) | https://mudblazor.com |
 | BlazorMonaco | 3.5.0 | MIT | Copyright (c) Serdar Ciplak | directly (Razor) | https://serdarciplak.github.io/BlazorMonaco/ |
 | Monaco Editor (JavaScript, bundled with BlazorMonaco) | bundled | MIT | Copyright (c) Microsoft Corporation | transitively via BlazorMonaco; loaded by the code fields of the editor | https://github.com/microsoft/monaco-editor |
+| Leaflet (JavaScript) | 1.9.4 | BSD-2-Clause | Copyright (c) 2010-2023 Volodymyr Agafonkin, (c) 2010-2011 CloudMade | bundled in Razor (`wwwroot/lib/leaflet`); loaded by the Map view of the item tabs | https://leafletjs.com |
 | Markdig | 0.37.0 | BSD-2-Clause | Copyright (c) Alexandre Mutel | directly (Portal) | https://github.com/lunet-io/markdig |
 | Z.Blazor.Diagrams | 3.0.4.1 | MIT | Copyright (c) Haytam Zanid | directly (Razor) | https://github.com/Blazor-Diagrams/Blazor.Diagrams |
 | Z.Blazor.Diagrams.Core | 3.0.4.1 | MIT | Copyright (c) Haytam Zanid | transitively via Z.Blazor.Diagrams | https://github.com/Blazor-Diagrams/Blazor.Diagrams |

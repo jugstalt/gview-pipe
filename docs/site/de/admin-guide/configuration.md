@@ -17,6 +17,8 @@ Die Variable `PIPE_CONFIG_PATH` verlegt den Ordner `_config`. Die Startskripte u
 | `Pipe:DataPath` | `data` | Ordner für `workflows/`, `groups.json`, `executions/`, `credentials/` und die Data-Protection-`keys/`. |
 | `Pipe:DocsPath` | `docs` | Ordner mit der gebauten Dokumentation, die unter `/docs` ausgeliefert wird. ZIP und Docker-Image enthalten sie. Ohne ihn führen die Docs-Links zur öffentlichen Dokumentation. |
 | `Pipe:DocsUrl` | | Adresse, auf die die Docs-Links und die ?-Buttons der Oberfläche zeigen. Standard: `/docs`, wenn die gebaute Dokumentation da ist, sonst https://docs.gviewonline.com/other/gview-pipe/. |
+| `Pipe:Map:Basemaps` | keine | Hintergrundkarten der Ansicht Map der Item-Tabs, je `{ "Name", "Url", "Attribution", "MaxZoom" }` mit einer XYZ-Vorlage; die erste wird standardmäßig gezeigt. Keine: Die Features werden auf einem schlichten Hintergrund gezeichnet. Siehe [Hintergrundkarten der Karte](#hintergrundkarten-der-karte). |
+| `Pipe:Map:MaxFeatures` | `5000` | Höchstzahl der Features, die eine Karte zeichnet. |
 | `Pipe:PluginPath` | `plugins` | Ordner mit externen Plugins, je Plugin ein Unterordner: `plugins/<Name>/<Name>.dll`. |
 | `Pipe:ExternalPlugins` | | Volle Pfade von Plugin-DLLs in anderen Ordnern, zum Beispiel in einer gView-GIS-Installation; siehe [Plugins](plugins.md#plugins-in-anderen-ordnern). |
 | `Pipe:FileRoots` | `files` → `files` | Ordner, die Read File und Write File benutzen dürfen, nach Namen. Außerhalb davon ist nichts erreichbar. |
@@ -60,6 +62,25 @@ Beispiel (`_config/pipe.config`):
 ```
 
 Ein Workflow nennt den Ordner (`import`) und einen Pfad darin. Er kann den Ordner nicht verlassen.
+
+## Hintergrundkarten der Karte
+
+Die Ansicht **Map** der Item-Tabs ([Editor](../user-guide/editor.md#run)) zeichnet Features auf einem schlichten Hintergrund, weil Pipe keine Anfrage an einen Kachelserver schickt, solange du keinen wählst: Der Browser jedes Bearbeiters würde ihn nach Kacheln des Gebiets fragen, das die Daten abdecken. Für eine Hintergrundkarte trage eine oder mehrere in `_config/pipe.config` ein:
+
+```json
+"Pipe": {
+  "Map": {
+    "Basemaps": [
+      { "Name": "basemap.at", "Url": "https://mapsneu.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png", "Attribution": "basemap.at", "MaxZoom": 19 },
+      { "Name": "OpenStreetMap", "Url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png", "Attribution": "&copy; OpenStreetMap contributors", "MaxZoom": 19 }
+    ]
+  }
+}
+```
+
+- `Url` ist eine XYZ-Vorlage in Web Mercator mit `{z}`, `{x}`, `{y}` und optional `{s}`, dessen Werte in `Subdomains` stehen (zum Beispiel `"abc"`). Ein Kachel-Cache von gView Server geht auch.
+- `Attribution` steht in der Ecke der Karte; HTML ist erlaubt. Gib an, was der Anbieter verlangt.
+- Prüfe die Nutzungsbedingungen des Anbieters. Die Kachelserver von OpenStreetMap sind für geringe Nutzung gedacht und verlangen für mehr einen eigenen Server oder einen kommerziellen Anbieter.
 
 ## Environments und Variablen
 

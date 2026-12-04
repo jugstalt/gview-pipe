@@ -1108,6 +1108,39 @@ div.gview-pipe-json-tree {
     background: var(--mud-palette-background-gray);
 }
 
+/* the Map view of the items (ADR 0051): Leaflet above the table, resizable; rows and features select each other */
+.gview-pipe-map {
+    height: 320px;
+    min-height: 160px;
+    resize: vertical;
+    overflow: hidden;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 4px;
+    margin: 6px 0 4px;
+    background: #f2f2ef;
+}
+
+[data-mud-theme="dark"] .gview-pipe-map,
+.mud-theme-dark .gview-pipe-map {
+    background: #2a2c31;
+}
+
+.gview-pipe-map-note {
+    margin-bottom: 2px;
+}
+
+.gview-pipe-items-table tr.gview-pipe-row-clickable {
+    cursor: pointer;
+}
+
+.gview-pipe-items-table tr.gview-pipe-row-clickable:hover td {
+    background: var(--mud-palette-action-default-hover);
+}
+
+.gview-pipe-items-table tr.gview-pipe-row-selected td {
+    background: rgba(255, 214, 0, .25);
+}
+
 /* a record set item: summary and preview (ADR 0049) */
 .gview-pipe-record-set {
     border: 1px solid var(--mud-palette-lines-default);

@@ -1,0 +1,170 @@
+@using gView.Pipe.Abstraction.Data
+@using gView.Pipe.Razor.Components
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject IServiceProvider ServiceProvider
+
+@*
+    The Map view of the item tabs (ADR 0051): one layer per port, drawn by Leaflet (wwwroot/js/gview-pipe-map.js).
+    Clicking a feature reports its port and item; Select highlights the features of an item. What can't be drawn is said below the map.
+*@
+
+@if (_data.Layers.Count > 0)
+{
+    <div class="gview-pipe-map" @ref="_element"></div>
+}
+@if (_error is not null)
+{
+    <MudText Typo="Typo.caption" Color="Color.Error">@_error</MudText>
+}
+@foreach (var note in Notes)
+{
+    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block gview-pipe-map-note">@note</MudText>
+}
+
+@code {
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<PipeItemsMap>? _self;
+    private PipeMapFeatures.Result _data = new();
+    private IReadOnlyDictionary<string, List<PipeItem>>? _items;
+    private bool _draw;
+    private string? _error;
+
+    /// <summary>Items per port, as the item tabs get them.</summary>
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, List<PipeItem>> Items { get; set; } = new Dictionary<string, List<PipeItem>>();
+
+    /// <summary>A feature was clicked: its port and the index of its item.</summary>
+    [Parameter] public EventCallback<(string Port, int Index)> OnSelect { get; set; }
+
+    private PipeMapOptions Options => (ServiceProvider.GetService(typeof(PipeMapOptions)) as PipeMapOptions) ?? new PipeMapOptions();
+
+    internal PipeMapFeatures.Result Data => _data;
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_items, Items))
+        {
+            _items = Items;
+            _data = PipeMapFeatures.Collect(Items, Options.MaxFeatures);
+            _draw = true;
+        }
+    }
+
+    // the colour of a port: the usual meaning for well-known names, else the next of a palette
+    static private readonly string[] Palette = ["#1e88e5", "#8e24aa", "#00897b", "#f4511e", "#6d4c41", "#3949ab", "#c0ca33", "#d81b60"];
+
+    static internal string ColorOf(string port, int position) => port.ToLowerInvariant() switch
+    {
+        "invalid" or "error" or "deleted" => "#e53935",
+        "valid" or "added" => "#43a047",
+        "changed" => "#fb8c00",
+        "unchanged" => "#757575",
+        _ => Palette[position % Palette.Length]
+    };
+
+    internal IEnumerable<string> Notes
+    {
+        get
+        {
+            if (_data.OverLimit > 0)
+            {
+                yield return $"The map shows the first {_data.Drawn:N0} features; {_data.OverLimit:N0} more aren't drawn (Pipe:Map:MaxFeatures).";
+            }
+            foreach (var (srs, count) in _data.OtherSrs)
+            {
+                yield return $"{count:N0} {(count == 1 ? "feature" : "features")} in EPSG:{srs} can't be drawn; add Geometry (Reproject, 4326) to see {(count == 1 ? "it" : "them")}.";
+            }
+            if (_data.UnknownSrs > 0)
+            {
+                yield return $"{_data.UnknownSrs:N0} {(_data.UnknownSrs == 1 ? "feature has" : "features have")} no srs and coordinates that aren't longitude and latitude; set srs, e.g. with Geometry Fields.";
+            }
+            if (_data.Sets > 0)
+            {
+                yield return "A record set is drawn as the frame of its extent; Record Set with To items and a Limit shows its features.";
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_draw)
+        {
+            return;
+        }
+        _draw = false;
+        if (_data.Layers.Count == 0)
+        {
+            return;
+        }
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/gView.Pipe.Razor/js/gview-pipe-map.js");
+            _self ??= DotNetObjectReference.Create(this);
+            var layers = _data.Layers.Select((layer, position) => new
+            {
+                port = layer.Port,
+                color = ColorOf(layer.Port, position),
+                features = layer.Features.ToJsonString(),
+                boxes = layer.Boxes
+            }).ToList();
+            var basemaps = Options.Basemaps.Where(b => !string.IsNullOrWhiteSpace(b.Url))
+                .Select(b => new { name = b.Name, url = b.Url, attribution = b.Attribution, maxZoom = b.MaxZoom, subdomains = b.Subdomains }).ToList();
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("show", _element, layers, basemaps, _self);
+            }
+            _error = null;
+        }
+        catch (JSException ex)
+        {
+            _error = "The map can't be shown: " + ex.Message;
+            StateHasChanged();
+        }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException or InvalidOperationException) { }
+    }
+
+    /// <summary>Highlights the features of an item, e.g. when its row is clicked, and zooms to them.</summary>
+    public async Task SelectAsync(string port, int index, bool zoom = true)
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("select", _element, port, index, zoom);
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    /// <summary>Scrolls an element into view, e.g. the row of a clicked feature.</summary>
+    public async Task RevealAsync(string id)
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("reveal", id);
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    [JSInvokable]
+    public Task OnFeatureClick(string port, int index) => OnSelect.InvokeAsync((port, index));
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_module is not null)
+            {
+                await _module.InvokeVoidAsync("dispose", _element);
+                await _module.DisposeAsync();
+            }
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException) { }
+        _self?.Dispose();
+    }
+}

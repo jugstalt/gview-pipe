@@ -86,6 +86,8 @@ Shows what the node does with real data: for each example its parameters, what i
 
 After a run, this tab shows the **Input** the node received, the **Output** it produced per port and its **Logs**. Items can be shown as a table (one column per field), as JSON or as text; the editor remembers your choice. A [record set](expressions.md#record-sets) shows how many records it has and its first 20 records as a table; **JSON** shows the set item itself. A node that wrote output while it was running (for example a script) shows it live.
 
+When items have geometries (GeoJSON features, a FeatureCollection or a field `geometry`), a fourth view, **Map**, draws them above the table, one layer per port in its own colour: Valid and Invalid of Validate Geometry, or Added, Changed and Deleted of Compare Datasets, side by side. Clicking a feature selects its row; clicking a row highlights its feature and zooms to it. The map draws coordinates in EPSG:4326 (longitude and latitude), as APIs and GeoJSON files have them; features in another coordinate system are named below the map. To see them, put a Geometry node with **Reproject** to 4326 in front, e.g. on a branch of its own. A record set is drawn as the frame of its extent. Whether the map has a background map is up to the administrator ([Basemaps of the map](../admin-guide/configuration.md#basemaps-of-the-map)).
+
 ## Running and testing
 
 - **Run** starts the workflow from the editor, in the environment chosen next to the button (see [Variables and environments](variables.md#running-in-another-environment)). Nodes show their state: green for success, red for an error, gray when they got no items and were skipped. A badge on each output shows how many items it produced.

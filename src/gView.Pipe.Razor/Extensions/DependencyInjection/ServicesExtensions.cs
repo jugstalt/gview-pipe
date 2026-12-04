@@ -17,6 +17,8 @@ static public class ServicesExtensions
         services.AddScoped<PipeEditorClipboard>();
         // the public docs; a host that serves its own registers a PipeDocs after this
         services.TryAddSingleton(new PipeDocs());
+        // the Map view without basemap; a host registers its own from Pipe:Map
+        services.TryAddSingleton(new PipeMapOptions());
         return services;
     }
 }

@@ -130,6 +130,9 @@ builder.Services.AddSingleton(docs);
 // help links of the UI: the built-in site under /docs, else the public one; Pipe:DocsUrl overrides both
 builder.Services.AddSingleton(new gView.Pipe.Razor.Components.PipeDocs(builder.Configuration["Pipe:DocsUrl"] ?? (docs.Available ? "docs" : null)));
 
+// the Map view of the item tabs: basemaps and the most features drawn (ADR 0051)
+builder.Services.AddSingleton(builder.Configuration.GetSection("Pipe:Map").Get<gView.Pipe.Razor.Components.PipeMapOptions>() ?? new gView.Pipe.Razor.Components.PipeMapOptions());
+
 var app = builder.Build();
 
 // development only (the Aspire AppHost): a key for the portal from the environment, so the portal works without the page API keys

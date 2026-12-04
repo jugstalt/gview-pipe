@@ -17,6 +17,8 @@ The variable `PIPE_CONFIG_PATH` moves the `_config` folder. The start scripts an
 | `Pipe:DataPath` | `data` | Folder for `workflows/`, `groups.json`, `executions/`, `credentials/` and the Data Protection `keys/`. |
 | `Pipe:DocsPath` | `docs` | Folder with the built documentation, served under `/docs`. The ZIP and the Docker image contain it. Without it the Docs links go to the public documentation. |
 | `Pipe:DocsUrl` | | Address the Docs links and the ? buttons of the UI point to. Default: `/docs` when the built documentation is there, else https://docs.gviewonline.com/other/gview-pipe/. |
+| `Pipe:Map:Basemaps` | none | Basemaps of the Map view of the item tabs, each `{ "Name", "Url", "Attribution", "MaxZoom" }` with an XYZ template; the first is shown by default. None: the features are drawn on a plain background. See [Basemaps of the map](#basemaps-of-the-map). |
+| `Pipe:Map:MaxFeatures` | `5000` | Most features one map draws. |
 | `Pipe:PluginPath` | `plugins` | Folder with external plugins, one sub folder per plugin: `plugins/<Name>/<Name>.dll`. |
 | `Pipe:ExternalPlugins` | | Full paths of plugin DLLs in other folders, e.g. in a gView GIS installation; see [Plugins](plugins.md#plugins-in-other-folders). |
 | `Pipe:FileRoots` | `files` → `files` | Folders that Read File and Write File may use, by name. Nothing outside them is reachable. |
@@ -60,6 +62,25 @@ Example (`_config/pipe.config`):
 ```
 
 A workflow names the folder (`import`) and a path inside it. It can't leave the folder.
+
+## Basemaps of the map
+
+The **Map** view of the item tabs ([Editor](../user-guide/editor.md#run)) draws features on a plain background, because Pipe sends no request to a tile server unless you choose one: the browser of every editor would ask it for tiles of the area the data covers. To show a basemap, add one or more to `_config/pipe.config`:
+
+```json
+"Pipe": {
+  "Map": {
+    "Basemaps": [
+      { "Name": "basemap.at", "Url": "https://mapsneu.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png", "Attribution": "basemap.at", "MaxZoom": 19 },
+      { "Name": "OpenStreetMap", "Url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png", "Attribution": "&copy; OpenStreetMap contributors", "MaxZoom": 19 }
+    ]
+  }
+}
+```
+
+- `Url` is an XYZ template in Web Mercator with `{z}`, `{x}`, `{y}` and optionally `{s}`, whose values go into `Subdomains` (e.g. `"abc"`). A tile cache of gView Server works too.
+- `Attribution` is shown in the corner of the map; HTML is allowed. Give what the provider asks for.
+- Check the usage policy of the provider. The tile servers of OpenStreetMap are meant for light use and ask for an own server or a commercial provider for more.
 
 ## Environments and variables
 

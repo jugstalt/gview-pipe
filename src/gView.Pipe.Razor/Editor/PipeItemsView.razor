@@ -5,7 +5,8 @@
 
 @*
     Items per port: one tab per port. Shown as a table (one column per field), as indented JSON, or as text: every field a heading, its value a paragraph
-    with line breaks kept (readable output of scripts, HTTP bodies, …). The choice is kept in the browser.
+    with line breaks kept (readable output of scripts, HTTP bodies, …). With geometries also as a map above the table, whose features and rows
+    select each other (ADR 0051). The choice is kept in the browser.
 *@
 
 @if (Items is null)
@@ -24,13 +25,21 @@ else
 {
     <div class="gview-pipe-items-mode">
         <MudButtonGroup Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary">
-            <MudButton Variant="@(_mode == TableMode ? Variant.Filled : Variant.Outlined)" OnClick="() => SetModeAsync(TableMode)">Table</MudButton>
-            <MudButton Variant="@(_mode == JsonMode ? Variant.Filled : Variant.Outlined)" OnClick="() => SetModeAsync(JsonMode)">JSON</MudButton>
-            <MudButton Variant="@(_mode == TextMode ? Variant.Filled : Variant.Outlined)" OnClick="() => SetModeAsync(TextMode)">Text</MudButton>
+            <MudButton Variant="@(Mode == TableMode ? Variant.Filled : Variant.Outlined)" OnClick="() => SetModeAsync(TableMode)">Table</MudButton>
+            <MudButton Variant="@(Mode == JsonMode ? Variant.Filled : Variant.Outlined)" OnClick="() => SetModeAsync(JsonMode)">JSON</MudButton>
+            <MudButton Variant="@(Mode == TextMode ? Variant.Filled : Variant.Outlined)" OnClick="() => SetModeAsync(TextMode)">Text</MudButton>
+            @if (_hasGeometry)
+            {
+                <MudButton Variant="@(Mode == MapMode ? Variant.Filled : Variant.Outlined)" OnClick="() => SetModeAsync(MapMode)" Class="gview-pipe-items-map-mode">Map</MudButton>
+            }
         </MudButtonGroup>
     </div>
-    <MudTabs Elevation="0" Rounded="false" Class="gview-pipe-output-tabs" MinimumTabWidth="60px">
-        @foreach (var (port, items) in Items)
+    @if (Mode == MapMode)
+    {
+        <PipeItemsMap @ref="_map" Items="Items" OnSelect="OnFeatureSelectedAsync" />
+    }
+    <MudTabs Elevation="0" Rounded="false" Class="gview-pipe-output-tabs" MinimumTabWidth="60px" @bind-ActivePanelIndex="_tab">
+        @foreach (var (port, items, position) in Items.Select((p, position) => (p.Key, p.Value, position)))
         {
             var total = Math.Max(Counts.GetValueOrDefault(port), items.Count);
             var limit = _shown.GetValueOrDefault(port, PageSize);
@@ -43,7 +52,7 @@ else
                 {
                     <MudText Typo="Typo.caption" Class="mud-text-secondary">The history kept the first @items.Count.ToString("N0") of @total.ToString("N0") items (limits of the workflow's execution data).</MudText>
                 }
-                @if (_mode == TableMode && items.Count > 0 && items.All(PipeRecordSetView.IsSet))
+                @if (IsTable && items.Count > 0 && items.All(PipeRecordSetView.IsSet))
                 {
                     // a record set shows its records, not the set item (ADR 0049)
                     foreach (var set in items.Take(limit))
@@ -51,7 +60,7 @@ else
                         <PipeRecordSetView Item="set" />
                     }
                 }
-                else if (_mode == TableMode && items.Count > 0)
+                else if (IsTable && items.Count > 0)
                 {
                     var shown = items.Take(limit).ToList();
                     var columns = shown.SelectMany(i => i.Json.Select(p => p.Key)).Distinct().ToList();
@@ -74,7 +83,9 @@ else
                             <tbody>
                                 @foreach (var (item, index) in shown.Select((item, index) => (item, index)))
                                 {
-                                    <tr>
+                                    var selected = Mode == MapMode && _selected == (port, index);
+                                    <tr id="@RowId(position, index)" class="@(Mode == MapMode ? selected ? "gview-pipe-row-clickable gview-pipe-row-selected" : "gview-pipe-row-clickable" : null)"
+                                        @onclick="() => OnRowClickAsync(port, index)">
                                         <td>@index</td>
                                         @foreach (var column in columns)
                                         {
@@ -95,7 +106,7 @@ else
                         </table>
                     </div>
                 }
-                @foreach (var (item, index) in items.Take(_mode == TableMode ? 0 : limit).Select((item, index) => (item, index)))
+                @foreach (var (item, index) in items.Take(IsTable ? 0 : limit).Select((item, index) => (item, index)))
                 {
                     // long arrays and texts are cut for display, e.g. the coordinates of large polygons (ADR 0045)
                     var full = _expanded.Contains((port, index));
@@ -109,7 +120,7 @@ else
                                 <MudLink Typo="Typo.caption" Class="ml-2" OnClick="() => _expanded.Add((port, index))">show all</MudLink>
                             }
                         </div>
-                        @if (_mode == TextMode)
+                        @if (Mode == TextMode)
                         {
                             <PipeItemText Value="json" />
                         }
@@ -161,6 +172,8 @@ else
             _items = Items;
             _shown.Clear();
             _expanded.Clear();
+            _selected = null;
+            _hasGeometry = Items?.Values.Any(items => items.Any(PipeMapFeatures.HasGeometry)) == true;
         }
     }
 
@@ -174,15 +187,69 @@ else
     /// <summary>When set, properties are clickable (JSON view) and report their path (e.g. <c>$json.a.b</c>).</summary>
     [Parameter] public EventCallback<string> OnSelectPath { get; set; }
 
-    private const string TableMode = "table", JsonMode = "json", TextMode = "text";
+    private const string TableMode = "table", JsonMode = "json", TextMode = "text", MapMode = "map";
 
-    /// <summary>The view until the user picks one (kept in the browser): <c>json</c>, <c>table</c> or <c>text</c>.</summary>
+    /// <summary>The view until the user picks one (kept in the browser): <c>json</c>, <c>table</c>, <c>text</c> or <c>map</c>.</summary>
     [Parameter] public string DefaultMode { get; set; } = JsonMode;
 
     private string? _mode;
+    private bool _hasGeometry;
+    private int _tab;
+    private (string Port, int Index)? _selected;
+    private PipeItemsMap? _map;
+    private readonly string _id = "gview-pipe-items-" + Guid.NewGuid().ToString("N")[..8];
+
+    // the map only where there are geometries; a map chosen elsewhere shows the table here
+    private string Mode => _mode == MapMode && !_hasGeometry ? TableMode : _mode ?? JsonMode;
+
+    private bool IsTable => Mode is TableMode or MapMode;
+
+    private string RowId(int position, int index) => $"{_id}-{position}-{index}";
+
+    private async Task OnRowClickAsync(string port, int index)
+    {
+        if (Mode != MapMode)
+        {
+            return;
+        }
+        _selected = (port, index);
+        if (_map is not null)
+        {
+            await _map.SelectAsync(port, index);
+        }
+    }
+
+    // a feature on the map: its tab, its row (loading the page it is on) and the row into view
+    private Task OnFeatureSelectedAsync((string Port, int Index) feature)
+    {
+        if (Items is null)
+        {
+            return Task.CompletedTask;
+        }
+        _selected = feature;
+        var position = Items.Keys.ToList().IndexOf(feature.Port);
+        if (position < 0)
+        {
+            return Task.CompletedTask;
+        }
+        _tab = position;
+        if (feature.Index >= _shown.GetValueOrDefault(feature.Port, PageSize))
+        {
+            _shown[feature.Port] = (feature.Index / PageSize + 1) * PageSize;
+        }
+        _reveal = RowId(position, feature.Index);
+        return Task.CompletedTask;
+    }
+
+    private string? _reveal;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_reveal is { } reveal && _map is not null)
+        {
+            _reveal = null;
+            await _map.RevealAsync(reveal);
+        }
         if (!firstRender)
         {
             return;
@@ -190,7 +257,7 @@ else
         try
         {
             var stored = await JS.InvokeAsync<string?>("localStorage.getItem", ModeKey);
-            if (stored is TableMode or JsonMode or TextMode && stored != _mode)
+            if (stored is TableMode or JsonMode or TextMode or MapMode && stored != _mode)
             {
                 _mode = stored;
                 StateHasChanged();
