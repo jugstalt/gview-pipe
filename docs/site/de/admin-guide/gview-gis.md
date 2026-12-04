@@ -1,6 +1,6 @@
 # gView-GIS-Plugin
 
-Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features**, **Feature Class** und **Copy Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join**, den Node **Network Trace** und die Credential-Typen **gView Datasource** und **gView Network**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien und gView-Feature-Datenbanken. Ein Feature wandert als GeoJSON-Item.
+Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features**, **Feature Class** und **Copy Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join**, die Nodes **Geometry Fields** und **Validate Geometry**, den Node **Network Trace** und die Credential-Typen **gView Datasource** und **gView Network**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien und gView-Feature-Datenbanken. Ein Feature wandert als GeoJSON-Item.
 
 Das Plugin gehört zu gView GIS, nicht zum Pipe-Download. Es benutzt die gView-Assemblies neben sich, deshalb muss gView GIS auf derselben Maschine installiert sein.
 
@@ -87,9 +87,9 @@ Um eine Featureclass **mit einer anderen abzugleichen**, liest du beide (bei vie
 
 ## Räumliche Operationen
 
-**Geometry** ändert jedes Item (Buffer, Parallelkurve, Glätten, Punkt bei Abstand, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Löcher entfernen, Fläche und Länge) oder zerlegt es in seine Teile, **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen, Polygonize), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Zerschneiden, Übernahme von Properties, Lage entlang einer Linie). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features, oder auf [Record-Sets](#record-sets).
+**Geometry** ändert jedes Item (Buffer, Parallelkurve, Glätten, Punkt bei Abstand, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Löcher entfernen, Umprojizieren, Bounding Box, Fläche, Länge und Anzahl der Stützpunkte) oder zerlegt es in seine Teile, Stützpunkte oder Rasterzellen, **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen, Polygonize), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Zerschneiden, Übernahme von Properties, Lage entlang einer Linie). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features, oder auf [Record-Sets](#record-sets).
 
-- Sie rechnen in den Koordinaten der Items. Buffer, Flächen, Längen und Abstände brauchen ein projiziertes Koordinatensystem in Metern: Items mit einem geographischen `srs` wie 4326 werden abgelehnt. Lies sie mit einem *Target SRS* wie 31256.
+- Sie rechnen in den Koordinaten der Items. Buffer, Flächen, Längen und Abstände brauchen ein projiziertes Koordinatensystem in Metern: Items mit einem geographischen `srs` wie 4326 werden abgelehnt. Lies sie mit einem *Target SRS* wie 31256, oder projiziere sie mit *Reproject* (siehe [Umwandeln, projizieren und prüfen](#umwandeln-projizieren-und-prufen)).
 - Items mit verschiedenem `srs` in einem Node sind ein Fehler; nichts wird still umgerechnet.
 - Ein leeres Ergebnis, zum Beispiel eine Linie außerhalb des Overlays beim Ausschneiden, lässt das Item wegfallen, außer *Keep empty results* ist an.
 - Die *Aggregates* von Dissolve ordnen einem Ausgabefeld eine Funktion zu: `count`, `sum(length)`, `min(…)`, `max(…)`, `avg(…)`, `first(…)`, `list(…)`. Die Funktionen lesen die Properties der Items; `id` steht für die Objekt-ID des Items (zum Beispiel `min(id)`, `list(id)`), wenn es keine Property dieses Namens gibt. Zum Zählen der Features einer Gruppe nimm `count` ohne Feld.
@@ -100,6 +100,35 @@ Um eine Featureclass **mit einer anderen abzugleichen**, liest du beide (bei vie
 - *Voronoi*-Zellen lassen sich auf eine *Clip geometry* zuschneiden, ein Polygon oder eine Bounding Box `[minx, miny, maxx, maxy]` im `srs` der Items.
 - *Cut* zerschneidet die Polygone oder Linien von `main` entlang der Linien von `overlay`, ein Item je Stück mit den Properties seines Hauptfeatures. *Locate along line* sucht zu jedem Punkt von `main` die nächste Linie von `overlay` und ergänzt `position` (Abstand vom Anfang der Linie), `fraction`, `offset` (positiv links der Linie) und `distance`, mit dem *Prefix*; der Punkt kann auf die Linie einrasten (*Point on the line*), und *Locate max distance* begrenzt die Suche.
 - 3D-Koordinaten (Z) werden nicht unterstützt: Items sind 2D.
+
+## Umwandeln, projizieren und prüfen
+
+Daten aus einer CSV- oder Excel-Datei, einer SQL-Tabelle oder einer API haben noch keine Geometrie, und manche Ziele wollen keine. **Geometry Fields** wandelt zwischen Geometrie und einfachen Feldern um, **Geometry** projiziert, und **Validate Geometry** sagt, welche Geometrien fehlerhaft sind und warum. Alle drei arbeiten auf Items und auf [Record-Sets](#record-sets).
+
+**Geometry Fields** hat diese Operationen:
+
+- **Point from X/Y** macht einen Punkt aus *X field* und *Y field*, zum Beispiel `lon` und `lat`; *Srs* ist der EPSG-Code der Koordinaten, zum Beispiel 4326. Zahlen werden mit Dezimalpunkt gelesen; ein Dezimalkomma wird angenommen, wenn der Text keinen Punkt hat, wie in vielen CSV-Dateien aus Excel.
+- **From WKT** und **From WKB** lesen die Geometrie aus einem *Field* (WKB als Hex oder Base64, wie SQL-Werkzeuge es liefern). EWKT (`SRID=31256;POLYGON (…)`) und EWKB mit SRID setzen den `srs`; sonst tut es *Srs* oder der `srs`, den das Item hat.
+- **To X/Y**, **To WKT** und **To WKB (hex)** schreiben die Geometrie in Felder. To X/Y braucht Punkte: Setze für andere Geometrien einen Geometry-Node mit *Centroid* oder *Point on surface* davor.
+- Eine einfache Zeile wird ein Feature mit der Zeile als Properties. Die To-Operationen gehen mit *Flatten* (standardmäßig an) den umgekehrten Weg: Die Properties werden das Item, sodass Convert to File oder der SQL-Node einfache Spalten sehen. *Keep geometry* behält die Geometrie neben den neuen Feldern, *Remove source fields* lässt die X/Y-, WKT- oder WKB-Felder nach dem Lesen weg.
+- Ein leerer Wert gibt ein Feature ohne Geometrie; die Zeile wird nicht verworfen. Ein Wert, der weder Zahl noch WKT ist, lässt das Item nach der Fehlereinstellung des Nodes scheitern, mit Wert und Zeile in der Meldung.
+
+**Geometry** hat dafür diese Operationen:
+
+- **Reproject** projiziert nach *Target srs* (ein EPSG-Code, zum Beispiel 4326) und setzt den `srs` des Items. Die Quelle ist der `srs` des Items; *Source srs* (Advanced) ist nur für Items ohne einen, zum Beispiel aus Geometry Fields ohne *Srs*. Ein Item ohne beides scheitert, weil eine Vermutung es an die falsche Stelle schieben würde. Die Projektion ist die von gView, dieselbe wie beim *Target SRS* von Read Features.
+- *Source grid* und *Target grid* (Advanced) wählen eine Datumsverschiebung mit Gitter für Quelle oder Ziel, zum Beispiel `AT_GIS_GRID.gsb` für MGI nach ETRS89, die auf den Zentimeter genau ist. Die Liste bietet die `.gsb`-Dateien an, die gView in seinem Ordner `PROJ_LIB` findet; für ein anderes Gitter lege seine Datei dorthin und starte Pipe neu. Leer behält das Datum der gView-Definition des srs.
+- **Bounding box** ersetzt die Geometrie durch das Rechteck um sie, zum Beispiel als *Filter geometry* von Read Features; ein einzelner Punkt bleibt ein Punkt, und eine Ausdehnung ohne Breite oder Höhe wird eine Linie.
+- **Vertices** macht einen Punkt je Stützpunkt, mit `vertex` (ab 1) und `part` (jeder Pfad und jeder Ring zählt als Teil); *Property* ist ein Präfix für beide, zum Beispiel ergibt `p_` die Felder `p_vertex` und `p_part`. Der Schlusspunkt eines Rings fällt weg. **Vertex count** schreibt die Anzahl der Stützpunkte in *Property* (standardmäßig `vertex_count`).
+- **Grid** überdeckt jede Geometrie mit Zellen der *Cell size*, **Rectangle** oder **Hexagon** (Spitze oben), ein Item je Zelle mit `row`, `col` und den Properties des Items. Zeilen und Spalten zählen vom Ursprung des srs, sodass die Raster benachbarter Bezirke zusammenpassen. *Only intersecting cells* (standardmäßig an) behält nur die Zellen, die die Geometrie berühren; *Max cells* (Advanced, standardmäßig 100.000) hält eine zu kleine Zellgröße auf. Grid braucht ein projiziertes srs; für ein Raster über viele Items vereinige sie zuerst mit Spatial Aggregate.
+
+**Validate Geometry** schickt die gültigen Items nach **Valid** und die anderen nach **Invalid**, mit dem Grund in *Reason property* (standardmäßig `invalid_reason`), zum Beispiel `SelfIntersection at 512301.2 5401200.7`.
+
+- *Issue points* macht stattdessen ein Item je Fehler, mit dem Punkt, an dem er liegt: Schreib sie in einen Fehler-Layer, um die Fehler auf einer Karte zu sehen.
+- *Require geometry* (standardmäßig an) zählt ein Item ohne Geometrie als ungültig (`NoGeometry`).
+- *Duplicate vertices* und *Min segment length* (Advanced) ergänzen Prüfungen, die nach OGC gültig sind, aber ein Netzwerk oder einen CAD-Export stören: `DuplicateVertex` und `ShortSegment`. Min segment length braucht ein projiziertes srs.
+- Validate meldet nur. Zum Reparieren setze Geometry mit *Make valid* davor oder hinter Invalid, und prüfe noch einmal.
+
+Eine CSV-Datei von Schächten mit GPS-Koordinaten in eine gView-Featureclass: `Extract from File (CSV)` → `Geometry Fields (Point from X/Y, lon/lat, 4326)` → `Geometry (Reproject, 31256)` → `Validate Geometry` → `Write Features`. Eine Prüfung einer Featureclass: `Read Features (Record set)` → `Validate Geometry (Issue points)` → Invalid in `Write Features` eines Fehler-Layers.
 
 ## Netzwerk-Trace
 

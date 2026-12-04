@@ -1,6 +1,6 @@
 # gView GIS plugin
 
-The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features**, **Feature Class** and **Copy Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, the node **Network Trace**, and the credential types **gView Datasource** and **gView Network**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files and gView feature databases. A feature travels as a GeoJSON item.
+The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features**, **Feature Class** and **Copy Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, the nodes **Geometry Fields** and **Validate Geometry**, the node **Network Trace**, and the credential types **gView Datasource** and **gView Network**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files and gView feature databases. A feature travels as a GeoJSON item.
 
 The plugin is part of gView GIS, not of the Pipe download. It uses the gView assemblies next to it, so gView GIS has to be installed on the same machine.
 
@@ -87,9 +87,9 @@ To **keep a feature class in step** with another one, read both (as record sets 
 
 ## Spatial operations
 
-**Geometry** changes each item (buffer, offset curve, smooth, point at distance, centroid, hull, simplify, make valid, densify, remove holes, area and length) or splits it into its parts, **Spatial Aggregate** computes from all items together (dissolve by fields with aggregates, union, Voronoi, Delaunay, hulls, line merge, polygonize), and **Spatial Join** combines the items of its inputs `main` and `overlay` (intersect, clip, difference, cut, join of properties, locate along line). They need no data source: they work on the GeoJSON items, e.g. the output of Read Features, or on [record sets](#record-sets).
+**Geometry** changes each item (buffer, offset curve, smooth, point at distance, centroid, hull, simplify, make valid, densify, remove holes, reproject, bounding box, area, length and vertex count) or splits it into its parts, vertices or grid cells, **Spatial Aggregate** computes from all items together (dissolve by fields with aggregates, union, Voronoi, Delaunay, hulls, line merge, polygonize), and **Spatial Join** combines the items of its inputs `main` and `overlay` (intersect, clip, difference, cut, join of properties, locate along line). They need no data source: they work on the GeoJSON items, e.g. the output of Read Features, or on [record sets](#record-sets).
 
-- They compute in the coordinates of the items. Buffers, areas, lengths and distances need a projected coordinate system in meters: items with a geographic `srs` such as 4326 are refused. Read them with a *Target SRS* such as 31256.
+- They compute in the coordinates of the items. Buffers, areas, lengths and distances need a projected coordinate system in meters: items with a geographic `srs` such as 4326 are refused. Read them with a *Target SRS* such as 31256, or project them with *Reproject* (see [Converting, projecting and checking](#converting-projecting-and-checking)).
 - Items with different `srs` in one node are an error; nothing is projected silently.
 - An empty result, e.g. the clip of a line outside the overlay, drops the item unless *Keep empty results* is on.
 - Dissolve's *Aggregates* map an output property to a function: `count`, `sum(length)`, `min(…)`, `max(…)`, `avg(…)`, `first(…)`, `list(…)`. The functions read the properties of the items; `id` stands for the object id of the item (e.g. `min(id)`, `list(id)`) when it has no property of that name. Use `count` without a field to count the features of a group.
@@ -100,6 +100,35 @@ To **keep a feature class in step** with another one, read both (as record sets 
 - *Voronoi* cells can be cut to a *Clip geometry*, a polygon or a bounding box `[minx, miny, maxx, maxy]` in the `srs` of the items.
 - *Cut* splits the polygons or lines of `main` along the lines of `overlay`, one item per piece with the properties of its main feature. *Locate along line* finds the nearest overlay line of each main point and adds `position` (distance from the start of the line), `fraction`, `offset` (positive left of the line) and `distance`, with the *Prefix*; the point can snap to the line (*Point on the line*), and *Locate max distance* limits the search.
 - 3D coordinates (Z) are not supported: items are 2D.
+
+## Converting, projecting and checking
+
+Data from a CSV or Excel file, a SQL table or an API has no geometry yet, and some targets want none. **Geometry Fields** converts between geometry and plain fields, **Geometry** projects, and **Validate Geometry** tells which geometries are broken and why. All three work on items and on [record sets](#record-sets).
+
+**Geometry Fields** has these operations:
+
+- **Point from X/Y** makes a point from *X field* and *Y field*, e.g. `lon` and `lat`; *Srs* is the EPSG code of the coordinates, e.g. 4326. Numbers are read with a decimal point; a decimal comma is accepted when the text has no point, as in many CSV files from Excel.
+- **From WKT** and **From WKB** read the geometry from a *Field* (WKB as hex or Base64, as SQL tools give it). EWKT (`SRID=31256;POLYGON (…)`) and EWKB with an SRID set the `srs`; otherwise *Srs* does, or the `srs` the item has.
+- **To X/Y**, **To WKT** and **To WKB (hex)** write the geometry into fields. To X/Y needs points: put a Geometry node with *Centroid* or *Point on surface* in front for other geometries.
+- A plain row becomes a feature with the row as its properties. The To operations go the other way with *Flatten* (on by default): the properties become the item, so Convert to File or the SQL node see plain columns. *Keep geometry* keeps the geometry beside the new fields, *Remove source fields* drops the X/Y, WKT or WKB fields after reading them.
+- An empty value gives a feature without geometry; the row is not dropped. A value that is neither a number nor WKT fails the item by the error setting of the node, with the value and the row in the message.
+
+**Geometry** has these operations for it:
+
+- **Reproject** projects into *Target srs* (an EPSG code, e.g. 4326) and sets the `srs` of the item. The source is the `srs` of the item; *Source srs* (Advanced) is only for items without one, e.g. from Geometry Fields without *Srs*. An item with neither fails, because a guess would move it to the wrong place. The projection is that of gView, the same as the *Target SRS* of Read Features.
+- *Source grid* and *Target grid* (Advanced) choose a datum grid shift for the source or the target, e.g. `AT_GIS_GRID.gsb` for MGI to ETRS89, which is accurate to the centimetre. The list offers the `.gsb` files that gView finds in its `PROJ_LIB` folder; to use another grid, put its file there and restart Pipe. Empty keeps the datum of the gView definition of the srs.
+- **Bounding box** replaces the geometry with the rectangle around it, e.g. as a *Filter geometry* of Read Features; a single point stays a point, and an extent without width or height becomes a line.
+- **Vertices** makes one point per vertex, with `vertex` (from 1) and `part` (each path and each ring counts as a part); *Property* is a prefix for both, e.g. `p_` gives `p_vertex` and `p_part`. The closing point of a ring is left out. **Vertex count** writes the number of vertices into *Property* (`vertex_count` by default).
+- **Grid** covers each geometry with cells of *Cell size*, **Rectangle** or **Hexagon** (pointed tops), one item per cell with `row`, `col` and the properties of the item. Rows and columns are counted from the origin of the srs, so the grids of neighbouring districts fit together. *Only intersecting cells* (on by default) keeps only the cells that touch the geometry; *Max cells* (Advanced, default 100,000) stops a cell size that is too small. Grid needs a projected srs; for one grid over many items, unite them first with Spatial Aggregate.
+
+**Validate Geometry** sends the valid items to **Valid** and the others to **Invalid**, with the reason in *Reason property* (`invalid_reason` by default), e.g. `SelfIntersection at 512301.2 5401200.7`.
+
+- *Issue points* makes one item per issue instead, with the point where it is: write them into an error layer to see the errors on a map.
+- *Require geometry* (on by default) counts an item without geometry as invalid (`NoGeometry`).
+- *Duplicate vertices* and *Min segment length* (Advanced) add checks that are valid for the OGC but trouble a network or a CAD export: `DuplicateVertex` and `ShortSegment`. Min segment length needs a projected srs.
+- Validate only reports. To repair, put Geometry with *Make valid* in front of it or behind Invalid, and check again.
+
+A CSV of shafts with GPS coordinates into a gView feature class: `Extract from File (CSV)` → `Geometry Fields (Point from X/Y, lon/lat, 4326)` → `Geometry (Reproject, 31256)` → `Validate Geometry` → `Write Features`. A check of a feature class: `Read Features (Record set)` → `Validate Geometry (Issue points)` → Invalid into `Write Features` of an error layer.
 
 ## Network trace
 
