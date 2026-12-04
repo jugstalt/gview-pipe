@@ -1,6 +1,6 @@
 # gView GIS plugin
 
-The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features**, **Feature Class** and **Copy Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, the nodes **Geometry Fields** and **Validate Geometry**, the node **Network Trace**, and the credential types **gView Datasource** and **gView Network**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files and gView feature databases. A feature travels as a GeoJSON item.
+The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features**, **Feature Class** and **Copy Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, the nodes **Geometry Fields** and **Validate Geometry**, the node **Network Trace**, and the credential types **gView Datasource** and **gView Network**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files, gView feature databases, GML, WFS, KML and DXF. A feature travels as a GeoJSON item.
 
 The plugin is part of gView GIS, not of the Pipe download. It uses the gView assemblies next to it, so gView GIS has to be installed on the same machine.
 
@@ -31,7 +31,18 @@ Create a credential of the type **gView Datasource**: the type of the data sourc
 | GeoPackage | the file, e.g. `D:\data\gis.gpkg` |
 | gView FDB (SQLite) | `Data Source=D:\data\grid.fdb;dsname=grid` |
 | GeoJSON | the file or a URL, e.g. `D:\data\stops.geojson`; read only, always EPSG:4326, all fields text |
-| GML | a GML file with its schema (`.xsd`) next to it, e.g. `D:\data\parcels.gml`, or a folder of them |
+| GML | a GML file (2.1 to 3.2), e.g. `D:\data\parcels.gml`, or a folder of them; a schema (`.xsd`) next to it gives the field types, else the values do |
+| WFS | the URL, e.g. `https://example.com/wfs`, or `url=https://example.com/wfs;user=pipe;password=…`; read only |
+| KML | a `.kml` or `.kmz` file, e.g. `D:\data\stops.kmz`, or a folder of them; always EPSG:4326 |
+| DXF | `path=D:\data\plan.dxf;srs=31256`, or a folder; a DXF has no coordinate system, `srs` gives it |
+
+**GML** is read as a stream, also large files, GML 2.1, 3.1 and 3.2, several feature types in one file (each a feature class). Without a schema the field types are guessed from the first 1,000 features, like Write Features does. Coordinates in a URN srs such as `urn:ogc:def:crs:EPSG::4326` are northing first and turned around. New GML files are GML 3.2 (simple features) with their schema.
+
+**WFS** speaks 2.0 first, else 1.1 or 1.0; the options of the connection string are `url`, `version` (`2.0.0`, `1.1.0`, `1.0.0`, or `auto`), `user` and `password` (Basic), `header` (e.g. `X-Api-Key: …`) and `pagesize`. A server that pages (WFS 2.0 *ImplementsResultPaging*) is read page by page, at most 10,000 features each. The bounding box and the *Where* of Read Features go to the server as a filter: comparisons, `AND`, `OR`, `NOT`, `LIKE`, `IN`, `BETWEEN` and `IS NULL`; anything else is an error instead of reading the whole feature type. A server that doesn't page and cuts the answer gives a warning.
+
+**KML** and **KMZ** have the feature classes `points`, `lines` and `polygons`; a placemark with a mixed *MultiGeometry* is in each class it has parts of. The fields are `name`, `description`, `folder` (the folders around it, e.g. `Austria/Vienna`) and the extended data, typed by its *Schema* or by the values. New files get a *Schema* with the fields, and a field `folder` puts the features into folders.
+
+**DXF** (ASCII, R12 and later; DWG and binary DXF aren't read) has the feature classes `points`, `lines`, `polygons` (closed polylines, circles, full ellipses), `texts` (TEXT and MTEXT with `text`, `height`, `rotation`) and `inserts` (block references with `block`, `rotation`, `scale_x`, `scale_y` and their attributes). All have `layer`, `color` (ACI, BYLAYER resolved through the layer), `linetype` and `handle`. Arcs and bulges become lines with a deviation of at most 0.5 % of the radius. Paper space and other entities (SPLINE, HATCH, DIMENSION, …) are skipped and counted. New files are DXF R2000: points, polylines and each ring of a polygon as a closed polyline, the layer from a field `layer` (else the feature class), the color from `color`.
 
 For files that arrive during a run, e.g. by mail, no credential is needed: see [Files as source and target](#files-as-source-and-target).
 
@@ -106,9 +117,13 @@ The format comes from the extension of the file name, or from *Format* (Advanced
 | `.fdb` | gView FDB (SQLite) | yes | yes |
 | `.zip` with `.shp` | shape files, each `.shp` a feature class | yes | yes, as a ZIP with `.shp`, `.shx`, `.dbf` |
 | `.geojson`, `.json` | GeoJSON (EPSG:4326, all fields text) | yes | no: the items are GeoJSON already, use Convert to File |
-| `.gml`, `.xml` | GML with its `.xsd` | yes, in a ZIP with the `.xsd` | yes, as a ZIP with `.gml` and `.xsd` |
+| `.gml`, `.xml` | GML, with or without its `.xsd` | yes, also in a ZIP with the `.xsd` | yes, as a ZIP with `.gml` and `.xsd` |
+| `.kml`, `.kmz` | KML (EPSG:4326) | yes | yes, as `.kml`, or `.kmz` when the file name ends in `.kmz` |
+| `.dxf` | DXF (ASCII) | yes, with *File SRS* | yes, as DXF R2000 |
 
-A ZIP is unpacked first: with `.shp` files it is a shape folder, with exactly one `.gpkg`, `.fdb`, `.geojson` or `.gml` it is that file. Entries outside the archive (`..`, absolute paths) are refused, and so is an archive that unpacks to more than 4 GB or 10,000 entries.
+A file without a coordinate system, e.g. a DXF, gets one from *File SRS* (Advanced), e.g. `31256`; 0 leaves it as the file says.
+
+A ZIP is unpacked first: with `.shp` files it is a shape folder, with exactly one `.gpkg`, `.fdb`, `.geojson`, `.gml`, `.kml`, `.kmz` or `.dxf` it is that file. Entries outside the archive (`..`, absolute paths) are refused, and so is an archive that unpacks to more than 4 GB or 10,000 entries.
 
 The plugin writes the files into a folder of its own in the temp folder of the system, `gview-pipe-gis/<execution>/<guid>`, and deletes it when the node ends, also when it fails; folders older than a day are deleted when the plugin starts. *Output* **Record set (read on demand)** is not offered for a file, because it is gone when the node ends; **Record set** reads it now.
 

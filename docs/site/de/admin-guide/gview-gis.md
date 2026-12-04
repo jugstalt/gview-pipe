@@ -1,6 +1,6 @@
 # gView-GIS-Plugin
 
-Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features**, **Feature Class** und **Copy Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join**, die Nodes **Geometry Fields** und **Validate Geometry**, den Node **Network Trace** und die Credential-Typen **gView Datasource** und **gView Network**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien und gView-Feature-Datenbanken. Ein Feature wandert als GeoJSON-Item.
+Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features**, **Feature Class** und **Copy Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join**, die Nodes **Geometry Fields** und **Validate Geometry**, den Node **Network Trace** und die Credential-Typen **gView Datasource** und **gView Network**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien, gView-Feature-Datenbanken, GML, WFS, KML und DXF. Ein Feature wandert als GeoJSON-Item.
 
 Das Plugin gehört zu gView GIS, nicht zum Pipe-Download. Es benutzt die gView-Assemblies neben sich, deshalb muss gView GIS auf derselben Maschine installiert sein.
 
@@ -31,7 +31,18 @@ Lege ein Credential vom Typ **gView Datasource** an: die Art der Datenquelle und
 | GeoPackage | die Datei, z. B. `D:\data\gis.gpkg` |
 | gView FDB (SQLite) | `Data Source=D:\data\grid.fdb;dsname=grid` |
 | GeoJSON | die Datei oder eine URL, z. B. `D:\data\stops.geojson`; nur lesen, immer EPSG:4326, alle Felder Text |
-| GML | eine GML-Datei mit ihrem Schema (`.xsd`) daneben, z. B. `D:\data\parcels.gml`, oder ein Ordner davon |
+| GML | eine GML-Datei (2.1 bis 3.2), z. B. `D:\data\parcels.gml`, oder ein Ordner davon; ein Schema (`.xsd`) daneben gibt die Feldtypen, sonst tun es die Werte |
+| WFS | die URL, z. B. `https://example.com/wfs`, oder `url=https://example.com/wfs;user=pipe;password=…`; nur lesen |
+| KML | eine `.kml`- oder `.kmz`-Datei, z. B. `D:\data\stops.kmz`, oder ein Ordner davon; immer EPSG:4326 |
+| DXF | `path=D:\data\plan.dxf;srs=31256`, oder ein Ordner; ein DXF hat kein Koordinatensystem, `srs` gibt es ihm |
+
+**GML** wird als Strom gelesen, auch große Dateien, GML 2.1, 3.1 und 3.2, mehrere Feature-Typen in einer Datei (jeder eine Featureclass). Ohne Schema werden die Feldtypen aus den ersten 1.000 Features geraten, wie bei Write Features. Koordinaten in einem URN-srs wie `urn:ogc:def:crs:EPSG::4326` stehen Hochwert zuerst und werden umgedreht. Neue GML-Dateien sind GML 3.2 (Simple Features) mit ihrem Schema.
+
+**WFS** spricht zuerst 2.0, sonst 1.1 oder 1.0; die Optionen des Connection Strings sind `url`, `version` (`2.0.0`, `1.1.0`, `1.0.0` oder `auto`), `user` und `password` (Basic), `header` (z. B. `X-Api-Key: …`) und `pagesize`. Ein Server, der blättert (WFS 2.0 *ImplementsResultPaging*), wird Seite für Seite gelesen, höchstens 10.000 Features je Seite. Der Ausschnitt und das *Where* von Read Features gehen als Filter an den Server: Vergleiche, `AND`, `OR`, `NOT`, `LIKE`, `IN`, `BETWEEN` und `IS NULL`; alles andere ist ein Fehler, statt den ganzen Feature-Typ zu lesen. Ein Server, der nicht blättert und die Antwort abschneidet, gibt eine Warnung.
+
+**KML** und **KMZ** haben die Featureclasses `points`, `lines` und `polygons`; ein Placemark mit gemischter *MultiGeometry* ist in jeder Klasse, von der er Teile hat. Die Felder sind `name`, `description`, `folder` (die Ordner darum, z. B. `Austria/Vienna`) und die Extended Data, typisiert durch ihr *Schema* oder durch die Werte. Neue Dateien bekommen ein *Schema* mit den Feldern, und ein Feld `folder` legt die Features in Ordner.
+
+**DXF** (ASCII, ab R12; DWG und binäres DXF werden nicht gelesen) hat die Featureclasses `points`, `lines`, `polygons` (geschlossene Polylinien, Kreise, volle Ellipsen), `texts` (TEXT und MTEXT mit `text`, `height`, `rotation`) und `inserts` (Blockreferenzen mit `block`, `rotation`, `scale_x`, `scale_y` und ihren Attributen). Alle haben `layer`, `color` (ACI, BYLAYER über den Layer aufgelöst), `linetype` und `handle`. Bögen und Bulges werden Linien mit höchstens 0,5 % des Radius Abweichung. Papierbereich und andere Objekte (SPLINE, HATCH, DIMENSION, …) werden übersprungen und gezählt. Neue Dateien sind DXF R2000: Punkte, Polylinien und jeder Ring eines Polygons als geschlossene Polylinie, der Layer aus einem Feld `layer` (sonst die Featureclass), die Farbe aus `color`.
 
 Für Dateien, die während eines Laufs ankommen, etwa per Mail, braucht es kein Credential: siehe [Dateien als Quelle und Ziel](#dateien-als-quelle-und-ziel).
 
@@ -106,9 +117,13 @@ Das Format kommt aus der Endung des Dateinamens oder aus *Format* (Advanced):
 | `.fdb` | gView FDB (SQLite) | ja | ja |
 | `.zip` mit `.shp` | Shape-Dateien, jede `.shp` eine Featureclass | ja | ja, als ZIP mit `.shp`, `.shx`, `.dbf` |
 | `.geojson`, `.json` | GeoJSON (EPSG:4326, alle Felder Text) | ja | nein: Die Items sind schon GeoJSON, nimm Convert to File |
-| `.gml`, `.xml` | GML mit seiner `.xsd` | ja, in einem ZIP mit der `.xsd` | ja, als ZIP mit `.gml` und `.xsd` |
+| `.gml`, `.xml` | GML, mit oder ohne seine `.xsd` | ja, auch in einem ZIP mit der `.xsd` | ja, als ZIP mit `.gml` und `.xsd` |
+| `.kml`, `.kmz` | KML (EPSG:4326) | ja | ja, als `.kml`, oder `.kmz`, wenn der Dateiname auf `.kmz` endet |
+| `.dxf` | DXF (ASCII) | ja, mit *File SRS* | ja, als DXF R2000 |
 
-Ein ZIP wird zuerst entpackt: Mit `.shp`-Dateien ist es ein Shape-Ordner, mit genau einer `.gpkg`, `.fdb`, `.geojson` oder `.gml` ist es diese Datei. Einträge außerhalb des Archivs (`..`, absolute Pfade) werden abgewiesen, ebenso ein Archiv, das mehr als 4 GB oder 10.000 Einträge ergibt.
+Eine Datei ohne Koordinatensystem, etwa ein DXF, bekommt eines aus *File SRS* (Advanced), z. B. `31256`; 0 lässt es, wie die Datei sagt.
+
+Ein ZIP wird zuerst entpackt: Mit `.shp`-Dateien ist es ein Shape-Ordner, mit genau einer `.gpkg`, `.fdb`, `.geojson`, `.gml`, `.kml`, `.kmz` oder `.dxf` ist es diese Datei. Einträge außerhalb des Archivs (`..`, absolute Pfade) werden abgewiesen, ebenso ein Archiv, das mehr als 4 GB oder 10.000 Einträge ergibt.
 
 Das Plugin schreibt die Dateien in einen eigenen Ordner im Temp-Ordner des Systems, `gview-pipe-gis/<execution>/<guid>`, und löscht ihn, wenn der Node endet, auch wenn er scheitert; Ordner, die älter als einen Tag sind, löscht es beim Start. *Output* **Record set (read on demand)** gibt es für eine Datei nicht, weil sie weg ist, wenn der Node endet; **Record set** liest sie sofort.
 
