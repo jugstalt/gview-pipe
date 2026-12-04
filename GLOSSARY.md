@@ -15,6 +15,8 @@
 | **Connection** | Links an output port of one node to an input port of another. | `PipeConnection` |
 | **Item** | The unit of data on a connection: a JSON object plus optional binary attachments. Nodes receive and emit lists of items. | `PipeItem` |
 | **Binary** | File content attached to an item. The item only holds a reference; the bytes live in the execution's binary store. | `PipeBinaryRef`, `IPipeBinaryStore` |
+| **Record set** | One item that stands for many records, which lie in the data source (`query`) or in a binary of the execution (`file`). A node with a set on its input processes the records and outputs a set again. See ADR 0049. | `$set` |
+| **Record** | One entry of a record set: a JSON object in the shape of its source plus named binary fields with a type, e.g. a geometry as WKB. | |
 | **Parameters** | Configuration of a node. Declared as a POCO class (`IPipeNode<TParameters>`), stored as JSON. String values may contain expressions. | `PipeParameterAttribute` |
 | **Expression** | `{{ … }}` inside a parameter value: JavaScript, evaluated per item in a sandbox. Variables: `$json`, `$input`, `$node["Name"].json` / `.all`, `$itemIndex`, `$now`, `$workflow`, `$execution`. | `IPipeExpressionEvaluator` |
 | **Script** | A JavaScript function body run by a node (e.g. Code), with the same variables as expressions. | `IPipeScriptRunner` |
