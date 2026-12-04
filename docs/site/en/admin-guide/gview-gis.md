@@ -1,6 +1,6 @@
 # gView GIS plugin
 
-The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features**, **Feature Class** and **Copy Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, the nodes **Geometry Fields** and **Validate Geometry**, the node **Network Trace**, and the credential types **gView Datasource** and **gView Network**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files, gView feature databases, GML, WFS, KML and DXF. A feature travels as a GeoJSON item.
+The plugin `gView.Pipe.Plugins.Gis` adds the nodes **Read Features**, **Write Features**, **Feature Class** and **Copy Feature Class**, the spatial nodes **Geometry**, **Spatial Aggregate** and **Spatial Join**, the nodes **Geometry Fields** and **Validate Geometry**, the node **Network Trace**, the nodes **Render Map** and **Seed Tile Cache** for a gView Server, and the credential types **gView Datasource**, **gView Network** and **gView Server**. They read and write geodata through gView GIS: PostGIS, SQL Server geometry, SDE, GeoPackage, shape files, gView feature databases, GML, WFS, KML and DXF. A feature travels as a GeoJSON item.
 
 The plugin is part of gView GIS, not of the Pipe download. It uses the gView assemblies next to it, so gView GIS has to be installed on the same machine.
 
@@ -263,6 +263,64 @@ Operation **Feeders of the input items** does the same, but the sources are the 
 Operation **Trace from the input items** runs one trace per input item from its *Node*, e.g. `CableBox#{{ $json.id }}`, and adds `start` to each item. With a tier it stops at the sources of the tier. Items whose node is not in the network are skipped with a warning in the log.
 
 *Block*, *Unblock*, *Disable*, *Filter*, *Weight* and *Max cost* change the search as in gView: e.g. *Disable* `Line#4576` switches a line off for this run. The node fails if the result has more than *Max items* (default 100,000) items, instead of cutting it: split the run with *Feeders of the input items* or raise the limit.
+
+## Maps and tile caches
+
+**Render Map** and **Seed Tile Cache** don't draw anything in Pipe: they ask a **gView Server** over HTTP. The map services, their symbols and their tile caches stay on the server, and a map from Pipe looks the same as the one the users see.
+
+Create a credential of the type **gView Server**:
+
+| Field | Example |
+|---|---|
+| *URL* | `https://maps.example.com/gview-server`, the address of the server without a service |
+| *Client id*, *Client secret* | a client of gView Server; the secret may be a reference such as `secret:env/GVIEW_SERVER_SECRET`. Empty for services without access rules |
+| *Timeout (s)* | seconds a request may take, default 300; rendering a bundle of a compact cache takes long |
+
+Pipe gets a token from the GeoJSON service of the server with the client id and secret, keeps it until shortly before it expires and gets a new one after a 401. The token and the secret are never logged or written into items. There is no test button: a wrong URL or secret shows in the error of the first run.
+
+### Render Map
+
+**Render Map** attaches a map to the items, by default under the binary property `map`, ready for Send Email, Write File or the portal.
+
+| Parameter | Example |
+|---|---|
+| *Service* | `cadastre` or `folder/parcels`; *Layers* `0,3,7` (ids, empty: the layers visible in the service) |
+| *Extent* | **Per item** (one map around each geometry, e.g. one plan per parcel), **All items** (one map around all) or **Fixed box** (*Bbox* `-30000,200000,-20000,210000` with *Srs*) |
+| *Margin (%)*, *Point scale* | space around the geometries, default 10 %; a point is shown at 1:*Point scale*, default 1:1000 |
+| *Srs* | the EPSG code of the map, default the `srs` of the items; other items are projected to it |
+| *Width*, *Height*, *Dpi* | pixels, default 1200 × 800 at 96 dpi; 150 dpi for print |
+| *Format* | **PNG** (*Transparent*), **JPEG** or **PDF**: one page with the map as JPEG and an optional *Title* above, e.g. `Parcel {{ $json.properties.number }}` |
+| *Highlight* | **Geometries** (default: the geometries of the items are drawn on top), **Object ids** (*Highlight layer* `3`, *Object id* `{{ $json.id }}`: features of the service, with the symbol of the server) or **None** |
+| *Layer filters* (Advanced) | one where clause per layer and line, e.g. `5=STATUS='open'` |
+| *File name* (Advanced) | without extension, e.g. `parcel-{{ $json.id }}`; default `map-1`, `map-2` … |
+
+With *Per item* every item goes on with its map; an item without geometry goes on without one, with a warning in the log. *All items* and *Fixed box* give one item `{ "count": 2, "fileName": "map-1.png" }` with the map.
+
+At most 1,000 geometries with 100,000 vertices together are highlighted in one map; more fail before the request. Simplify them with **Geometry** or highlight object ids. Highlighting geometries needs a gView Server with ADR 0013 of gView GIS; object ids work with older servers too.
+
+### Seed Tile Cache
+
+**Seed Tile Cache** renders or refreshes the tiles of a tile cache of the server, e.g. after maintenance of the parcels: `Read Features` (the parcels changed today, or *Changed* and *Added* of Compare Datasets) → `Seed Tile Cache`.
+
+| Parameter | Example |
+|---|---|
+| *Service*, *Srs* | the service with the cache, e.g. `cadastre`, and the EPSG code of the cache (default: its first) |
+| *Orientation*, *Cache format*, *Image format* | upper left (compact caches always), **Compact** bundles or **Explicit** tiles, PNG or JPEG (Default: PNG if the cache has it) |
+| *Min scale*, *Max scale* | the scales to seed, e.g. `500` to `10000`; empty: all |
+| *Area* | **Items** (the tiles the geometries touch, plus *Margin* tiles around, default 1, for symbols and labels over the edge), **Bbox** or **Whole cache** |
+| *Action* | **Refresh** (default: drop the tiles and render them again), **Render missing** (only tiles not cached yet) or **Invalidate only** (drop them; a service that renders on the fly draws them when they are asked for) |
+| *Parallel requests*, *Max tiles* (Advanced) | requests at the same time, default 2; more tiles than *Max tiles* (default 100,000) fail before the first request |
+
+A compact cache keeps 128 × 128 tiles in one bundle and drops a bundle as a whole: *Refresh* renders the whole bundle again, *Render missing* only the tiles touched. A bundle that the server is rendering right now counts as `busy` and is left to it. The node gives one item:
+
+```json
+{ "service": "cadastre", "srs": 31256, "action": "refresh", "cacheFormat": "compact", "scales": [10000, 5000, 2500, 1000, 500],
+  "tiles": 21, "rendered": 5, "renderedUnit": "bundle", "invalidated": 5, "busy": 0, "failed": 0, "seconds": 84.2 }
+```
+
+A failed request fails the node after the others are done, with the first errors in the message.
+
+Dropping tiles needs gView Server with ADR 0013 of gView GIS and the access type **TileCache** for the client on the service (or its folder), set in the security settings of the server like *Map* and *Query*. The server refuses it for anonymous users, also on services without access rules. *Render missing* needs neither.
 
 ## Features as items
 

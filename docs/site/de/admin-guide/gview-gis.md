@@ -1,6 +1,6 @@
 # gView-GIS-Plugin
 
-Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features**, **Feature Class** und **Copy Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join**, die Nodes **Geometry Fields** und **Validate Geometry**, den Node **Network Trace** und die Credential-Typen **gView Datasource** und **gView Network**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien, gView-Feature-Datenbanken, GML, WFS, KML und DXF. Ein Feature wandert als GeoJSON-Item.
+Das Plugin `gView.Pipe.Plugins.Gis` bringt die Nodes **Read Features**, **Write Features**, **Feature Class** und **Copy Feature Class**, die räumlichen Nodes **Geometry**, **Spatial Aggregate** und **Spatial Join**, die Nodes **Geometry Fields** und **Validate Geometry**, den Node **Network Trace**, die Nodes **Render Map** und **Seed Tile Cache** für einen gView Server und die Credential-Typen **gView Datasource**, **gView Network** und **gView Server**. Sie lesen und schreiben Geodaten über gView GIS: PostGIS, SQL-Server-Geometrie, SDE, GeoPackage, Shape-Dateien, gView-Feature-Datenbanken, GML, WFS, KML und DXF. Ein Feature wandert als GeoJSON-Item.
 
 Das Plugin gehört zu gView GIS, nicht zum Pipe-Download. Es benutzt die gView-Assemblies neben sich, deshalb muss gView GIS auf derselben Maschine installiert sein.
 
@@ -263,6 +263,64 @@ Die Operation **Feeders of the input items** macht dasselbe, die Quellen sind ab
 Die Operation **Trace from the input items** macht je Eingangs-Item einen Trace von seinem *Node*, zum Beispiel `CableBox#{{ $json.id }}`, und ergänzt jedes Item um `start`. Mit einer Ebene hält er an den Quellen der Ebene. Items, deren Knoten nicht im Netz ist, werden mit einer Warnung im Log übersprungen.
 
 *Block*, *Unblock*, *Disable*, *Filter*, *Weight* und *Max cost* ändern die Suche wie in gView: *Disable* `Line#4576` schaltet zum Beispiel eine Leitung für diesen Lauf ab. Hat das Ergebnis mehr als *Max items* Items (Standard 100.000), schlägt der Node fehl, statt abzuschneiden: Teile den Lauf mit *Feeders of the input items* oder erhöhe die Grenze.
+
+## Karten und Tile-Caches
+
+**Render Map** und **Seed Tile Cache** zeichnen nichts in Pipe: Sie fragen einen **gView Server** über HTTP. Die Kartendienste, ihre Symbole und ihre Tile-Caches bleiben auf dem Server, und eine Karte aus Pipe sieht genauso aus wie die, die die Benutzer sehen.
+
+Lege ein Credential vom Typ **gView Server** an:
+
+| Feld | Beispiel |
+|---|---|
+| *URL* | `https://maps.example.com/gview-server`, die Adresse des Servers ohne Dienst |
+| *Client id*, *Client secret* | ein Client des gView Servers; das Secret darf eine Referenz wie `secret:env/GVIEW_SERVER_SECRET` sein. Leer für Dienste ohne Zugriffsregeln |
+| *Timeout (s)* | Sekunden, die eine Anfrage dauern darf, Standard 300; ein Bundle eines kompakten Caches zu rendern dauert lange |
+
+Pipe holt mit Client-ID und Secret ein Token vom GeoJSON-Service des Servers, behält es bis kurz vor Ablauf und holt nach einem 401 ein neues. Token und Secret werden nie geloggt oder in Items geschrieben. Einen Test-Button gibt es nicht: Eine falsche URL oder ein falsches Secret zeigt sich im Fehler des ersten Laufs.
+
+### Render Map
+
+**Render Map** hängt den Items eine Karte an, standardmäßig unter der Binary-Property `map`, bereit für Send Email, Write File oder das Portal.
+
+| Parameter | Beispiel |
+|---|---|
+| *Service* | `cadastre` oder `folder/parcels`; *Layers* `0,3,7` (IDs, leer: die im Dienst sichtbaren Layer) |
+| *Extent* | **Per item** (eine Karte um jede Geometrie, zum Beispiel ein Plan je Grundstück), **All items** (eine Karte um alle) oder **Fixed box** (*Bbox* `-30000,200000,-20000,210000` mit *Srs*) |
+| *Margin (%)*, *Point scale* | Rand um die Geometrien, Standard 10 %; ein Punkt wird im Maßstab 1:*Point scale* gezeigt, Standard 1:1000 |
+| *Srs* | der EPSG-Code der Karte, Standard das `srs` der Items; andere Items werden dorthin projiziert |
+| *Width*, *Height*, *Dpi* | Pixel, Standard 1200 × 800 bei 96 dpi; 150 dpi für den Druck |
+| *Format* | **PNG** (*Transparent*), **JPEG** oder **PDF**: eine Seite mit der Karte als JPEG und optional einem *Title* darüber, zum Beispiel `Grundstück {{ $json.properties.number }}` |
+| *Highlight* | **Geometries** (Standard: die Geometrien der Items werden darüber gezeichnet), **Object ids** (*Highlight layer* `3`, *Object id* `{{ $json.id }}`: Features des Dienstes, mit dem Symbol des Servers) oder **None** |
+| *Layer filters* (Advanced) | eine Where-Klausel je Layer und Zeile, zum Beispiel `5=STATUS='open'` |
+| *File name* (Advanced) | ohne Endung, zum Beispiel `parcel-{{ $json.id }}`; Standard `map-1`, `map-2` … |
+
+Mit *Per item* geht jedes Item mit seiner Karte weiter; ein Item ohne Geometrie geht ohne Karte weiter, mit einer Warnung im Log. *All items* und *Fixed box* geben ein Item `{ "count": 2, "fileName": "map-1.png" }` mit der Karte.
+
+Höchstens 1.000 Geometrien mit zusammen 100.000 Stützpunkten werden in einer Karte hervorgehoben; mehr schlägt vor der Anfrage fehl. Vereinfache sie mit **Geometry** oder hebe Objekt-IDs hervor. Geometrien hervorzuheben braucht einen gView Server mit ADR 0013 von gView GIS; Objekt-IDs gehen auch mit älteren Servern.
+
+### Seed Tile Cache
+
+**Seed Tile Cache** rendert oder erneuert die Kacheln eines Tile-Caches des Servers, zum Beispiel nach der Fortführung der Grundstücke: `Read Features` (die heute geänderten Grundstücke, oder *Changed* und *Added* von Compare Datasets) → `Seed Tile Cache`.
+
+| Parameter | Beispiel |
+|---|---|
+| *Service*, *Srs* | der Dienst mit dem Cache, zum Beispiel `cadastre`, und der EPSG-Code des Caches (Standard: sein erster) |
+| *Orientation*, *Cache format*, *Image format* | oben links (kompakte Caches immer), **Compact**-Bundles oder **Explicit**-Kacheln, PNG oder JPEG (Default: PNG, wenn der Cache es hat) |
+| *Min scale*, *Max scale* | die Maßstäbe, zum Beispiel `500` bis `10000`; leer: alle |
+| *Area* | **Items** (die Kacheln, die die Geometrien berühren, plus *Margin* Kacheln rundherum, Standard 1, für Symbole und Beschriftungen über den Rand), **Bbox** oder **Whole cache** |
+| *Action* | **Refresh** (Standard: Kacheln verwerfen und neu rendern), **Render missing** (nur noch nicht gecachte Kacheln) oder **Invalidate only** (nur verwerfen; ein Dienst, der on the fly rendert, zeichnet sie, wenn sie angefragt werden) |
+| *Parallel requests*, *Max tiles* (Advanced) | gleichzeitige Anfragen, Standard 2; mehr Kacheln als *Max tiles* (Standard 100.000) schlagen vor der ersten Anfrage fehl |
+
+Ein kompakter Cache hält 128 × 128 Kacheln in einem Bundle und verwirft ein Bundle als Ganzes: *Refresh* rendert das ganze Bundle neu, *Render missing* nur die berührten Kacheln. Ein Bundle, das der Server gerade rendert, zählt als `busy` und bleibt ihm überlassen. Der Node gibt ein Item:
+
+```json
+{ "service": "cadastre", "srs": 31256, "action": "refresh", "cacheFormat": "compact", "scales": [10000, 5000, 2500, 1000, 500],
+  "tiles": 21, "rendered": 5, "renderedUnit": "bundle", "invalidated": 5, "busy": 0, "failed": 0, "seconds": 84.2 }
+```
+
+Eine fehlgeschlagene Anfrage lässt den Node fehlschlagen, nachdem die anderen fertig sind, mit den ersten Fehlern in der Meldung.
+
+Kacheln verwerfen braucht einen gView Server mit ADR 0013 von gView GIS und den Zugriffstyp **TileCache** für den Client auf dem Dienst (oder seinem Ordner), gesetzt in den Sicherheitseinstellungen des Servers wie *Map* und *Query*. Für anonyme Benutzer lehnt der Server es ab, auch bei Diensten ohne Zugriffsregeln. *Render missing* braucht beides nicht.
 
 ## Features als Items
 
