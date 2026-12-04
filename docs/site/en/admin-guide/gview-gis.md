@@ -122,7 +122,7 @@ The GeoJSON dataset of gView has text fields only, and Copy takes the schema of 
 
 ## Spatial operations
 
-**Geometry** changes each item (buffer, offset curve, smooth, point at distance, centroid, hull, simplify, make valid, densify, remove holes, reproject, bounding box, area, length and vertex count) or splits it into its parts, vertices or grid cells, **Spatial Aggregate** computes from all items together (dissolve by fields with aggregates, union, Voronoi, Delaunay, hulls, line merge, polygonize), and **Spatial Join** combines the items of its inputs `main` and `overlay` (intersect, clip, difference, cut, join of properties, locate along line). They need no data source: they work on the GeoJSON items, e.g. the output of Read Features, or on [record sets](#record-sets).
+**Geometry** changes each item (buffer, offset curve, smooth, point at distance, centroid, hull, simplify, make valid, densify, remove holes, reproject, bounding box, snap to grid, area, length and vertex count) or splits it into its parts, vertices or grid cells, **Spatial Aggregate** computes from all items together (dissolve by fields with aggregates, union, Voronoi, Delaunay, hulls, line merge, polygonize, node lines, snap together), and **Spatial Join** combines the items of its inputs `main` and `overlay` (intersect, clip, difference, cut, join of properties, locate along line, snap). They need no data source: they work on the GeoJSON items, e.g. the output of Read Features, or on [record sets](#record-sets).
 
 - They compute in the coordinates of the items. Buffers, areas, lengths and distances need a projected coordinate system in meters: items with a geographic `srs` such as 4326 are refused. Read them with a *Target SRS* such as 31256, or project them with *Reproject* (see [Converting, projecting and checking](#converting-projecting-and-checking)).
 - Items with different `srs` in one node are an error; nothing is projected silently.
@@ -135,6 +135,40 @@ The GeoJSON dataset of gView has text fields only, and Copy takes the schema of 
 - *Voronoi* cells can be cut to a *Clip geometry*, a polygon or a bounding box `[minx, miny, maxx, maxy]` in the `srs` of the items.
 - *Cut* splits the polygons or lines of `main` along the lines of `overlay`, one item per piece with the properties of its main feature. *Locate along line* finds the nearest overlay line of each main point and adds `position` (distance from the start of the line), `fraction`, `offset` (positive left of the line) and `distance`, with the *Prefix*; the point can snap to the line (*Point on the line*), and *Locate max distance* limits the search.
 - 3D coordinates (Z) are not supported: items are 2D.
+
+### Relations of Join
+
+*Relation* says when a feature of `overlay` belongs to a feature of `main`. The relations follow the OGC simple features:
+
+| Relation | Matches when | Example |
+|---|---|---|
+| Intersects | the geometries share any point | lines in a district |
+| Within | main lies inside overlay, not on its boundary | stations in their district |
+| Contains | main contains overlay | districts with their stations |
+| Touches | the boundaries meet, the interiors don't | parcels next to a road parcel |
+| Crosses | a line runs through the other geometry | lines that cross a district boundary |
+| Overlaps | both have a part the other hasn't, of the same dimension | planning zones that overlap partly |
+| Equals | the same point set, whatever the order of vertices or the start of a ring | unchanged features of two deliveries |
+| Covers | like Contains, but a point on the boundary counts | parcels and the connections ending on their line |
+| Covered by | like Within, but a point on the boundary counts | a house connection that ends exactly on the parcel line |
+| Nearest | the nearest overlay features | the two nearest hydrants of each house |
+
+- Equals is exact. For data that differs in the last digits, put Geometry with *Snap to grid* in front of both inputs.
+- *Unmatched* says what happens to main features without a partner: **Keep** (in Main without overlay properties), **Drop**, or **Output**, an output **Unmatched** of its own, e.g. the house connections that touch no main. It applies to Join and Locate along line. There is no relation Disjoint: its pairs would be almost every pair; Unmatched answers the actual question.
+- *Nearest* gives *Count* matches (1 by default), one item each with `<prefix>distance` and `<prefix>rank` (1 is the nearest); equal distances keep the order of the overlay. *Max distance* needs a projected srs; without it, Nearest also works in EPSG:4326, but the distance is then in degrees. *First match only* doesn't apply to Nearest.
+- Workflows saved with *Keep unmatched* are migrated: on becomes Keep, off Drop.
+
+### Snapping and noding
+
+Data from surveys and conversions rarely fits together exactly. Tolerances are in units of the srs and need a projected srs. Snapping never adds or removes features, and it never moves the overlay; a geometry that becomes invalid stays in the output, so put Validate Geometry behind it.
+
+- **Snap** (Spatial Join) moves the main geometries onto the overlay within *Tolerance*. *Snap to* **Vertices** moves vertices onto the overlay and inserts overlay vertices into nearby segments, e.g. the parcels of a new survey onto the existing ones. **Ends** moves only the loose ends of lines, e.g. connection lines onto the mains; *Ends* chooses **Nearest** (to the nearest point), **Extend** (the last segment is extended up to the target) or **Extend or nearest**. `<prefix>snapped` says whether the geometry moved.
+- **Cut** (Spatial Join) also takes points in `overlay`: lines are split at the points that lie on them within *Tolerance*, e.g. mains at their valves.
+- **Snap together** (Spatial Aggregate) snaps the features of one input among each other, in input order: each snaps to those before it, so the result depends only on the order.
+- **Node lines** (Spatial Aggregate) splits each line where another line of the input crosses it or ends on it, one item per piece with `part` (from 1, in the direction of the line). Lines that meet only at their ends stay whole; polygons and points go through unchanged. *Tolerance* (0 by default) first moves loose ends that stop short of another line onto it. Self-crossings of one line are not split, and collinear parts that two lines share stay in both.
+- **Snap to grid** (Geometry) rounds the coordinates to multiples of *Grid size*, e.g. 0.01 for centimetres, and removes parts that collapse. It needs no projected srs.
+
+A network for Network Trace from lines that were drawn without nodes: `Read Features (lines)` → `Spatial Aggregate (Node lines, Tolerance 0.05)` → `Validate Geometry` → `Write Features (Target File)` or `Network Trace`.
 
 ## Converting, projecting and checking
 

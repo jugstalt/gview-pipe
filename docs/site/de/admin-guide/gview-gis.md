@@ -122,7 +122,7 @@ Das GeoJSON-Dataset von gView hat nur Textfelder, und Copy nimmt das Schema sein
 
 ## Räumliche Operationen
 
-**Geometry** ändert jedes Item (Buffer, Parallelkurve, Glätten, Punkt bei Abstand, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Löcher entfernen, Umprojizieren, Bounding Box, Fläche, Länge und Anzahl der Stützpunkte) oder zerlegt es in seine Teile, Stützpunkte oder Rasterzellen, **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen, Polygonize), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Zerschneiden, Übernahme von Properties, Lage entlang einer Linie). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features, oder auf [Record-Sets](#record-sets).
+**Geometry** ändert jedes Item (Buffer, Parallelkurve, Glätten, Punkt bei Abstand, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Löcher entfernen, Umprojizieren, Bounding Box, Einrasten am Raster, Fläche, Länge und Anzahl der Stützpunkte) oder zerlegt es in seine Teile, Stützpunkte oder Rasterzellen, **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen, Polygonize, Linien verknoten, gemeinsames Einrasten), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Zerschneiden, Übernahme von Properties, Lage entlang einer Linie, Einrasten). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features, oder auf [Record-Sets](#record-sets).
 
 - Sie rechnen in den Koordinaten der Items. Buffer, Flächen, Längen und Abstände brauchen ein projiziertes Koordinatensystem in Metern: Items mit einem geographischen `srs` wie 4326 werden abgelehnt. Lies sie mit einem *Target SRS* wie 31256, oder projiziere sie mit *Reproject* (siehe [Umwandeln, projizieren und prüfen](#umwandeln-projizieren-und-prufen)).
 - Items mit verschiedenem `srs` in einem Node sind ein Fehler; nichts wird still umgerechnet.
@@ -135,6 +135,40 @@ Das GeoJSON-Dataset von gView hat nur Textfelder, und Copy nimmt das Schema sein
 - *Voronoi*-Zellen lassen sich auf eine *Clip geometry* zuschneiden, ein Polygon oder eine Bounding Box `[minx, miny, maxx, maxy]` im `srs` der Items.
 - *Cut* zerschneidet die Polygone oder Linien von `main` entlang der Linien von `overlay`, ein Item je Stück mit den Properties seines Hauptfeatures. *Locate along line* sucht zu jedem Punkt von `main` die nächste Linie von `overlay` und ergänzt `position` (Abstand vom Anfang der Linie), `fraction`, `offset` (positiv links der Linie) und `distance`, mit dem *Prefix*; der Punkt kann auf die Linie einrasten (*Point on the line*), und *Locate max distance* begrenzt die Suche.
 - 3D-Koordinaten (Z) werden nicht unterstützt: Items sind 2D.
+
+### Beziehungen beim Join
+
+*Relation* sagt, wann ein Feature von `overlay` zu einem Feature von `main` gehört. Die Beziehungen folgen den OGC Simple Features:
+
+| Relation | Trifft zu, wenn | Beispiel |
+|---|---|---|
+| Intersects | die Geometrien einen Punkt gemeinsam haben | Leitungen in einem Bezirk |
+| Within | main innerhalb von overlay liegt, nicht auf dessen Rand | Stationen in ihrem Bezirk |
+| Contains | main overlay enthält | Bezirke mit ihren Stationen |
+| Touches | sich die Ränder berühren, das Innere nicht | Grundstücke neben einem Straßengrundstück |
+| Crosses | eine Linie durch die andere Geometrie läuft | Leitungen, die eine Bezirksgrenze queren |
+| Overlaps | beide einen Teil haben, den die andere nicht hat, in derselben Dimension | Planungszonen, die sich teilweise überlappen |
+| Equals | dieselbe Punktmenge vorliegt, egal in welcher Reihenfolge der Stützpunkte oder ab welchem Ringanfang | unveränderte Features zweier Lieferungen |
+| Covers | wie Contains, aber ein Punkt auf dem Rand zählt | Grundstücke und die Anschlüsse, die auf ihrer Grenze enden |
+| Covered by | wie Within, aber ein Punkt auf dem Rand zählt | ein Hausanschluss, der genau auf der Grundstücksgrenze endet |
+| Nearest | die nächsten Features von overlay | die zwei nächsten Hydranten jedes Hauses |
+
+- Equals ist exakt. Für Daten, die sich in den letzten Stellen unterscheiden, stell Geometry mit *Snap to grid* vor beide Eingänge.
+- *Unmatched* sagt, was mit Features von `main` ohne Partner geschieht: **Keep** (in Main ohne Properties des Overlays), **Drop** oder **Output**, ein eigener Ausgang **Unmatched**, zum Beispiel die Hausanschlüsse, die keine Leitung berühren. Es gilt für Join und Locate along line. Eine Relation Disjoint gibt es nicht: Ihre Paare wären fast alle Paare; Unmatched beantwortet die eigentliche Frage.
+- *Nearest* liefert *Count* Treffer (1 als Vorgabe), je ein Item mit `<prefix>distance` und `<prefix>rank` (1 ist der nächste); bei gleichem Abstand bleibt die Reihenfolge des Overlays. *Max distance* braucht ein projiziertes srs; ohne läuft Nearest auch in EPSG:4326, der Abstand ist dann aber in Grad. *First match only* gilt nicht für Nearest.
+- Mit *Keep unmatched* gespeicherte Workflows werden umgestellt: an wird Keep, aus Drop.
+
+### Einrasten und Knoten bilden
+
+Daten aus Vermessungen und Umwandlungen passen selten genau zusammen. Toleranzen sind in Einheiten des srs und brauchen ein projiziertes srs. Einrasten fügt nie Features hinzu und entfernt keine, und es verschiebt nie das Overlay; eine Geometrie, die dabei ungültig wird, bleibt in der Ausgabe, also stell Validate Geometry dahinter.
+
+- **Snap** (Spatial Join) verschiebt die Geometrien von `main` innerhalb von *Tolerance* auf das Overlay. *Snap to* **Vertices** verschiebt Stützpunkte auf das Overlay und fügt Stützpunkte des Overlays in nahe Segmente ein, zum Beispiel die Grundstücke einer neuen Vermessung auf die bestehenden. **Ends** verschiebt nur die losen Enden von Linien, zum Beispiel Anschlussleitungen auf die Hauptleitungen; *Ends* wählt **Nearest** (zum nächsten Punkt), **Extend** (das letzte Segment wird bis zum Ziel verlängert) oder **Extend or nearest**. `<prefix>snapped` sagt, ob sich die Geometrie bewegt hat.
+- **Cut** (Spatial Join) nimmt in `overlay` auch Punkte: Linien werden an den Punkten geteilt, die innerhalb von *Tolerance* auf ihnen liegen, zum Beispiel Leitungen an ihren Schiebern.
+- **Snap together** (Spatial Aggregate) lässt die Features eines Eingangs untereinander einrasten, in der Reihenfolge der Eingabe: Jedes rastet auf die vor ihm ein, also hängt das Ergebnis nur von der Reihenfolge ab.
+- **Node lines** (Spatial Aggregate) teilt jede Linie dort, wo eine andere Linie des Eingangs sie quert oder auf ihr endet, ein Item je Stück mit `part` (ab 1, in Richtung der Linie). Linien, die sich nur an ihren Enden treffen, bleiben ganz; Polygone und Punkte gehen unverändert durch. *Tolerance* (0 als Vorgabe) verschiebt vorher lose Enden, die knapp vor einer anderen Linie aufhören, auf diese. Selbstkreuzungen einer Linie werden nicht geteilt, und kollineare Teile, die zwei Linien gemeinsam haben, bleiben in beiden.
+- **Snap to grid** (Geometry) rundet die Koordinaten auf Vielfache von *Grid size*, zum Beispiel 0.01 für Zentimeter, und entfernt Teile, die dabei zusammenfallen. Es braucht kein projiziertes srs.
+
+Ein Netz für Network Trace aus Linien, die ohne Knoten gezeichnet wurden: `Read Features (Linien)` → `Spatial Aggregate (Node lines, Tolerance 0.05)` → `Validate Geometry` → `Write Features (Target File)` oder `Network Trace`.
 
 ## Umwandeln, projizieren und prüfen
 
