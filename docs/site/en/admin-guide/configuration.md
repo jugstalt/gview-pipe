@@ -38,7 +38,7 @@ The variable `PIPE_CONFIG_PATH` moves the `_config` folder. The start scripts an
 | `Pipe:ExecutionRetentionDays` | `0` | Days executions are kept; `0` means no limit. A workflow can set its own value. Older executions are deleted once a day and after each run. |
 | `Pipe:Executions:MaxSavedItems` | `1000` | Items an execution keeps per node and port; the rest is only counted. A workflow can set its own value. |
 | `Pipe:Executions:MaxSavedMegabytes` | `20` | Megabytes of item JSON an execution keeps per node and port. A workflow can set its own value. |
-| `Pipe:TempPath` | system temp folder | Where runs keep large binaries and the files of [feature sets](gview-gis.md#feature-sets), in `gview-pipe/<run>`. A run deletes its folder when it ends; folders of runs the service didn't finish are deleted at its next start and every hour. Needs room for the binaries of all running executions. |
+| `Pipe:TempPath` | system temp folder | Where runs keep large binaries and the files of [record sets](../user-guide/expressions.md#record-sets) and [feature sets](gview-gis.md#feature-sets), in `gview-pipe/<run>`. A run deletes its folder when it ends; folders of runs the service didn't finish are deleted at its next start and every hour. Needs room for the binaries of all running executions. |
 | `Pipe:BinaryMemoryThreshold` | `1048576` | Bytes up to which a binary of a run stays in memory; larger ones go to `Pipe:TempPath`. |
 | `Pipe:WorkflowVersions` | `50` | Saved [versions](operations.md#workflow-versions) kept per workflow; `0` keeps none. |
 | `Pipe:AuditRetentionDays` | `365` | Days the [audit log](operations.md#audit-log) is kept, in whole months; `0` means no limit. |

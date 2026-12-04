@@ -84,7 +84,7 @@ Shows what the node does with real data: for each example its parameters, what i
 
 ![The Run tab of a node](../../images/node-run.png)
 
-After a run, this tab shows the **Input** the node received, the **Output** it produced per port and its **Logs**. Items can be shown as a table (one column per field), as JSON or as text; the editor remembers your choice. A node that wrote output while it was running (for example a script) shows it live.
+After a run, this tab shows the **Input** the node received, the **Output** it produced per port and its **Logs**. Items can be shown as a table (one column per field), as JSON or as text; the editor remembers your choice. A [record set](expressions.md#record-sets) shows how many records it has and its first 20 records as a table; **JSON** shows the set item itself. A node that wrote output while it was running (for example a script) shows it live.
 
 ## Running and testing
 

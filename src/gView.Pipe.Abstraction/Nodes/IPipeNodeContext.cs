@@ -3,6 +3,7 @@ using gView.Pipe.Abstraction.Data;
 using gView.Pipe.Abstraction.Execution;
 using gView.Pipe.Abstraction.Expressions;
 using gView.Pipe.Abstraction.Variables;
+using gView.Pipe.Abstraction.Workflows;
 using Microsoft.Extensions.Logging;
 using System.Text.Json.Nodes;
 
@@ -72,4 +73,10 @@ public interface IPipeNodeContext
     /// stored; log what belongs into the history. The default does nothing, for contexts written before this member.
     /// </summary>
     void ReportProgress(PipeNodeProgress progress) { }
+
+    /// <summary>
+    /// The error setting of the node. The engine applies it when the node fails; a node in set mode applies it per
+    /// record (ADR 0049). The default is <see cref="PipeNodeErrorMode.Stop"/>, for contexts written before this member.
+    /// </summary>
+    PipeNodeErrorMode ErrorMode => PipeNodeErrorMode.Stop;
 }

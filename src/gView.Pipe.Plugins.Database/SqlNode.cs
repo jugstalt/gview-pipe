@@ -1,6 +1,7 @@
 using gView.Pipe.Abstraction;
 using gView.Pipe.Abstraction.Data;
 using gView.Pipe.Abstraction.Nodes;
+using gView.Pipe.Abstraction.Serialization;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
@@ -37,6 +38,18 @@ public enum SqlOperation
     Execute
 }
 
+public enum SqlOutput
+{
+    [PipeEnumValue("Every row becomes an item, e.g. for a few hundred rows")]
+    Items,
+
+    [PipeEnumValue("All rows go into one record set, read now: millions of rows pass Filter, If, Set, … with little memory", Label = "Record set (read now)")]
+    RecordSet,
+
+    [PipeEnumValue("One record set per input item that reads the rows only when a node takes it, and again for every node that takes it; for statements without side effects", Label = "Record set (read on demand)")]
+    RecordSetOnDemand
+}
+
 public sealed class SqlNodeParameters
 {
     /// <summary>Id of the built-in Connection String credential type.</summary>
@@ -63,6 +76,10 @@ public sealed class SqlNodeParameters
     [PipeParameter(Label = "Timeout (seconds)", Order = 6, Expressions = false, Advanced = true, Description = "Longest wait for a statement; 0 waits without limit")]
     [Range(0, 3600)]
     public int CommandTimeout { get; set; } = 30;
+
+    [PipeParameter(Label = "Output", Order = 7, Expressions = false, ShowWhen = nameof(Operation), ShowWhenValues = ["query"],
+        Description = "Rows as items, or as a record set for many rows (see Record sets in the docs)")]
+    public SqlOutput Output { get; set; } = SqlOutput.Items;
 }
 
 /// <summary>Fields of the Connection String credential the node reads.</summary>
@@ -75,10 +92,20 @@ internal sealed class ConnectionStringData
 [PipeNode("98f2efaf-ce68-4446-9997-46bbca748494", "SQL",
     Category = "Database",
     Description = "Runs SQL against SQL Server, PostgreSQL or SQLite, once per input item. "
-                  + "Query returns the rows as items, Execute the number of affected rows.")]
+                  + "Query returns the rows as items or as a record set, Execute the number of affected rows.")]
 [PipeNodeExamples]
 public sealed class SqlNode : IPipeNode<SqlNodeParameters>
 {
+    /// <summary>The provider of the record sets the node reads on demand (ADR 0049).</summary>
+    public const string RecordSetProvider = "sql";
+
+    private readonly IPipeRecordSets _recordSets;
+
+    public SqlNode(IPipeRecordSets recordSets)
+    {
+        _recordSets = recordSets;
+    }
+
     public async Task<PipeNodeResult> ExecuteAsync(IPipeNodeContext context, CancellationToken cancellationToken)
     {
         var items = context.GetInput();
@@ -94,47 +121,125 @@ public sealed class SqlNode : IPipeNode<SqlNodeParameters>
         {
             throw new PipeException("Select a connection");
         }
-        var credential = await context.GetCredentialAsync<ConnectionStringData>(first.CredentialId, cancellationToken);
+        var output = first.Operation == SqlOperation.Query ? first.Output : SqlOutput.Items;
 
-        await using var connection = Factory(first.Provider, credential).CreateConnection()!;
-        connection.ConnectionString = credential.ConnectionString;
-        await connection.OpenAsync(cancellationToken);
+        if (output == SqlOutput.RecordSetOnDemand)
+        {
+            // nothing is read now: every node that takes a set runs the statement with these values
+            var sets = new List<PipeItem>();
+            for (var i = 0; i < Math.Max(items.Count, 1); i++)
+            {
+                var parameters = i == 0 ? first : context.GetParameters<SqlNodeParameters>(items[i], i);
+                sets.Add(_recordSets.CreateQuerySet(RecordSetProvider, new JsonObject
+                {
+                    ["credentialId"] = first.CredentialId,
+                    ["provider"] = JsonSerializer.SerializeToNode(first.Provider, PipeJson.Options),
+                    ["sql"] = sql,
+                    ["parameters"] = JsonSerializer.SerializeToNode(parameters.Parameters, PipeJson.Options),
+                    ["commandTimeout"] = parameters.CommandTimeout
+                }));
+            }
+            return PipeNodeResult.FromMain(sets);
+        }
 
-        var output = new List<PipeItem>();
+        await using var connection = await OpenAsync(context, first.CredentialId, first.Provider, cancellationToken);
+        await using var writer = output == SqlOutput.RecordSet ? await _recordSets.CreateAsync(context, cancellationToken: cancellationToken) : null;
+
+        var results = new List<PipeItem>();
         for (var i = 0; i < items.Count; i++)
         {
             var parameters = i == 0 ? first : context.GetParameters<SqlNodeParameters>(items[i], i);
-
-            await using var command = connection.CreateCommand();
-            command.CommandText = sql;
-            command.CommandTimeout = parameters.CommandTimeout;
-            foreach (var (name, value) in parameters.Parameters.Where(p => p.Key.Trim().Length > 0))
-            {
-                var parameter = command.CreateParameter();
-                parameter.ParameterName = name.Trim().TrimStart('@', ':', '$');
-                parameter.Value = ToDbValue(value);
-                command.Parameters.Add(parameter);
-            }
+            await using var command = CreateCommand(connection, sql, parameters.Parameters, parameters.CommandTimeout);
 
             if (parameters.Operation == SqlOperation.Execute)
             {
                 var affected = await command.ExecuteNonQueryAsync(cancellationToken);
                 context.Logger.LogInformation("{Rows} row(s) affected", affected);
-                output.Add(new PipeItem(new JsonObject { ["affectedRows"] = affected }));
+                results.Add(new PipeItem(new JsonObject { ["affectedRows"] = affected }));
+                continue;
             }
-            else
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            var rows = 0L;
+            if (writer is not null)
             {
-                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-                var before = output.Count;
-                while (await reader.ReadAsync(cancellationToken))
-                {
-                    output.Add(new PipeItem(ToJson(reader)));
-                }
-                context.Logger.LogInformation("{Rows} row(s) read", output.Count - before);
+                writer.Fields ??= Fields(reader);
             }
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                if (writer is null)
+                {
+                    results.Add(new PipeItem(ToJson(reader)));
+                }
+                else
+                {
+                    writer.Add(new PipeRecord(ToJson(reader)));
+                    if ((writer.Count & 1023) == 0)
+                    {
+                        context.ReportProgress(new PipeNodeProgress(writer.Count, Text: "rows read"));
+                    }
+                }
+                rows++;
+            }
+            context.Logger.LogInformation("{Rows:N0} row(s) read", rows);
         }
 
-        return PipeNodeResult.FromMain(output);
+        return writer is null
+            ? PipeNodeResult.FromMain(results)
+            : PipeNodeResult.FromMain([await writer.CompleteAsync(cancellationToken)]);
+    }
+
+    static internal async Task<DbConnection> OpenAsync(IPipeNodeContext context, string credentialId, SqlProvider provider, CancellationToken cancellationToken)
+    {
+        var credential = await context.GetCredentialAsync<ConnectionStringData>(credentialId, cancellationToken);
+        var connection = Factory(provider, credential).CreateConnection()!;
+        connection.ConnectionString = credential.ConnectionString;
+        try
+        {
+            await connection.OpenAsync(cancellationToken);
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
+        return connection;
+    }
+
+    static internal DbCommand CreateCommand(DbConnection connection, string sql, IReadOnlyDictionary<string, JsonNode?> values, int timeout)
+    {
+        var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.CommandTimeout = timeout;
+        foreach (var (name, value) in values.Where(p => p.Key.Trim().Length > 0))
+        {
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = name.Trim().TrimStart('@', ':', '$');
+            parameter.Value = ToDbValue(value);
+            command.Parameters.Add(parameter);
+        }
+        return command;
+    }
+
+    /// <summary>The schema of a result, in the types of record sets.</summary>
+    static internal List<PipeRecordField> Fields(DbDataReader reader)
+        => Enumerable.Range(0, reader.FieldCount)
+            .Select(i => new PipeRecordField(ColumnName(reader, i), Type.GetTypeCode(reader.GetFieldType(i)) switch
+            {
+                TypeCode.Boolean => "boolean",
+                TypeCode.Byte or TypeCode.SByte or TypeCode.Int16 or TypeCode.UInt16 or TypeCode.Int32 or TypeCode.UInt32 or TypeCode.Int64 or TypeCode.UInt64 => "integer",
+                TypeCode.Decimal or TypeCode.Single or TypeCode.Double => "number",
+                TypeCode.DateTime => "dateTime",
+                _ when reader.GetFieldType(i) == typeof(DateTimeOffset) => "dateTime",
+                _ when reader.GetFieldType(i) == typeof(DateOnly) => "date",
+                _ => "string"
+            }))
+            .ToList();
+
+    static private string ColumnName(DbDataReader reader, int i)
+    {
+        var name = reader.GetName(i);
+        return string.IsNullOrEmpty(name) ? $"column{i + 1}" : name;
     }
 
     static private DbProviderFactory Factory(SqlProvider provider, ConnectionStringData credential)
@@ -179,7 +284,7 @@ public sealed class SqlNode : IPipeNode<SqlNodeParameters>
     };
 
     /// <summary>A result row as JSON: dates as ISO text, binary data as base64, unknown types as text.</summary>
-    static private JsonObject ToJson(DbDataReader reader)
+    static internal JsonObject ToJson(DbDataReader reader)
     {
         var json = new JsonObject();
         for (var i = 0; i < reader.FieldCount; i++)

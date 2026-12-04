@@ -24,7 +24,7 @@ Feature sets become **record sets**, a concept of Pipe itself. The plain nodes l
 
 ### Where it lives
 
-- **Abstraction**: only the contracts: reading records (`IAsyncEnumerable`, count), writing a set, registering `query` sources and binary field converters. This raises the line of the Abstraction to 0.2: a plugin built against it needs a host that has the contracts, and the catalog skips it otherwise.
+- **Abstraction**: only the contracts: reading records (`IAsyncEnumerable`, count), writing a set, registering `query` sources and binary field converters. The contracts are only added (new types, members with default implementations), so the line stays 0.1 and plugins built before keep loading. The Abstraction gets a version of its own, 0.1.1, apart from the 0.1.0 of the other projects: a plugin built against it is loaded by an older host as *newer* (ADR 0044) and fails only where it uses the record sets.
 - **Core**: the file format (from `GPFS` of gView ADR 0006, generalized to JSON plus typed binary fields), writer and reader in the binary store of the run, the `file` source, `$set`, the preview and the **Record Set** node (*Cache*, *To items* with *Limit*, *From items*).
 - **Plugins**: their `query` sources. A set item names its provider; Core finds the reader the provider registered. GIS: Read Features. Database: the SQL node.
 

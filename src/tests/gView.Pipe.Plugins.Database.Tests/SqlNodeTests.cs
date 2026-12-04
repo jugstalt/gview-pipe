@@ -122,4 +122,40 @@ public sealed class SqlNodeTests : IAsyncLifetime
         Assert.Equal(PipeExecutionStatus.Error, execution.Status);
         Assert.Contains("has no provider", execution.NodeRuns["sql"].Error);
     }
+
+    [Theory]
+    [InlineData("recordSet", "file")]
+    [InlineData("recordSetOnDemand", "query")]
+    public async Task Rows_as_record_set_go_through_Filter(string output, string source)
+    {
+        await RunAsync(new { credentialId = "db", operation = "execute", sql = "CREATE TABLE numbers (n INTEGER, name TEXT)" });
+        await RunAsync(new { credentialId = "db", operation = "execute", sql = "INSERT INTO numbers VALUES (1, 'one'), (2, 'two'), (3, 'three'), (4, 'four')" });
+
+        var workflow = new PipeWorkflowBuilder()
+            .Node("start", PipeBuiltInNodes.ManualTrigger)
+            .Node("sql", SqlNode, new { credentialId = "db", sql = "SELECT n, name FROM numbers WHERE n > @min ORDER BY n", parameters = new { min = "{{ $json.min }}" }, output })
+            .Node("filter", PipeBuiltInNodes.Filter, new { value1 = "{{ $json.n % 2 }}", operation = "isEqual", value2 = 0 })
+            .Node("items", PipeBuiltInNodes.RecordSet, new { operation = "toItems" })
+            .Connect("start", "sql")
+            .Connect("sql", "filter")
+            .Connect("filter", "items")
+            .Build();
+        var execution = await _services.GetRequiredService<IPipeEngine>().ExecuteAsync(workflow,
+            new PipeExecutionRequest { InputItems = [new PipeItem(new JsonObject { ["min"] = 1 })] });
+
+        Assert.True(execution.Status == PipeExecutionStatus.Success, execution.Error);
+        var set = Assert.Single(Output(execution));
+        Assert.Equal(source, set["source"]!.GetValue<string>());
+        if (source == "file")
+        {
+            Assert.Equal(3, set["count"]!.GetValue<long>());
+            Assert.Equal(["n:integer", "name:string"], set["fields"]!.AsArray().Select(f => $"{f!["name"]}:{f["type"]}"));
+        }
+        else
+        {
+            // the value of the parameter is in the set, the statement runs when Filter reads it
+            Assert.Equal(1, set["query"]!["parameters"]!["min"]!.GetValue<int>());
+        }
+        Assert.Equal(["two", "four"], execution.NodeRuns["items"].Outputs!["main"].Select(i => i.Json["name"]!.GetValue<string>()));
+    }
 }

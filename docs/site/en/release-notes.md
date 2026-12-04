@@ -16,6 +16,7 @@ The first release.
 - JavaScript [expressions](user-guide/expressions.md) in every parameter and a Code node, run in a sandbox.
 - Variables and environments, groups, sub-workflows, error workflows and [failure notifications](user-guide/notifications.md).
 - Plugins for databases (SQL Server, PostgreSQL, SQLite), scripts and Excel files, besides the built-in nodes of the [node reference](user-guide/nodes/index.md).
+- [Record sets](user-guide/expressions.md#record-sets) take millions of rows from SQL through Filter, If, Switch, Set and Limit with little memory.
 - Operation: [sign-in](admin-guide/authentication.md) with roles, a [REST API](admin-guide/api.md) and the [command line tool](admin-guide/cli.md), an audit log, and the [user portal](admin-guide/portal.md) for users who only run workflows.
 
 ### Upgrading

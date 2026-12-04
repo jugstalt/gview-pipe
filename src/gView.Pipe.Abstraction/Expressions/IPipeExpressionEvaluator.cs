@@ -52,6 +52,9 @@ public sealed class PipeExpressionScope
     /// <summary>Main input items of the current node (<c>$input.all()</c>, <c>$input.first()</c>).</summary>
     public IReadOnlyList<JsonObject>? Input { get; init; }
 
+    /// <summary>The record set the current record comes from (<c>$set</c>, ADR 0049); null outside set mode.</summary>
+    public JsonObject? Set { get; init; }
+
     /// <summary>
     /// Main output items of an executed node by name (<c>$node["Name"].json</c> is the first, <c>.all</c> all of them).
     /// Returns null for unknown or not yet executed nodes.

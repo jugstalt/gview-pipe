@@ -37,6 +37,7 @@ Hallo {{ $json.customer }}, deine Summe ist {{ $json.total * 1.2 }} EUR
 | `$now` | Die aktuelle Zeit als ISO-Text. |
 | `$vars.NAME` | Eine Variable des Workflows, seiner Gruppe oder der Instanz, siehe [Variablen und Environments](variables.md). |
 | `$environment` | Das Environment des Laufs, zum Beispiel `PROD`. |
+| `$set` | Das [Record-Set](#record-sets), aus dem der aktuelle Record kommt, z. B. `$set.count`; `null` außerhalb eines Record-Sets. |
 
 Es gibt kein `$env`: Die Umgebungsvariablen des Servers enthalten oft Geheimnisse. Für gemeinsame Werte nimmst du [Variablen](variables.md), für Geheimnisse [Credentials](credentials.md).
 
@@ -119,9 +120,43 @@ Wer mit dem Set-Node Felder kopiert, schreibt also reine Verweise. Ein Verweis a
 
 **Der Code-Node** bekommt mit *All items* alle Items auf einmal, umgewandelt in JavaScript-Objekte; das kostet zusätzlich Speicher und Zeit (200 000 Features: etwa eine Minute). Nimm *Each item* für Logik pro Item und *All items* für das, was alle braucht, etwa Zählen oder Gruppieren.
 
-**Arbeite in der Datenquelle**, wo es geht: Ein Node, der in der Datenbank kopiert, ändert oder verfolgt, schiebt gar keine Items durch Pipe. Die Nodes von [gView GIS](../admin-guide/gview-gis.md) haben dafür *Copy Feature Class*, *Write Features* mit *Update where* und Ausgabefelder in *Network Trace*, dazu [Feature-Sets](../admin-guide/gview-gis.md#feature-sets), die Millionen Features durch Read Features, die räumlichen Nodes und Write Features bringen, ohne Items daraus zu machen.
+**Arbeite in der Datenquelle**, wo es geht: Ein Node, der in der Datenbank kopiert, ändert oder verfolgt, schiebt gar keine Items durch Pipe. Die Nodes von [gView GIS](../admin-guide/gview-gis.md) haben dafür *Copy Feature Class*, *Write Features* mit *Update where* und Ausgabefelder in *Network Trace*, dazu [Feature-Sets](../admin-guide/gview-gis.md#feature-sets), die Millionen Features durch Read Features, die räumlichen Nodes und Write Features bringen, ohne Items daraus zu machen. Für Zeilen einer Datenbank gibt es [Record-Sets](#record-sets).
 
 Die Execution-Historie behält nur die ersten Items jedes Nodes (siehe [Große Läufe](executions.md#groe-laufe)), sie kostet also auch bei großen Läufen wenig.
+
+## Record-Sets
+
+Ein **Record-Set** ist ein Item, das für viele Records steht, damit Millionen Zeilen nie zu Items werden. Die Records liegen im Temp-Ordner des Laufs (oder im Speicher, solange es wenige sind), und jeder Node, der das Set nimmt, liest sie eines nach dem anderen. Ein Lauf mit einer Million Zeilen braucht etwa den Speicher von einer.
+
+**Woher Sets kommen.** Der Node **SQL** mit *Output* **Record set (read now)** legt alle Zeilen in ein Set; **Record set (read on demand)** gibt ein Set pro Eingangs-Item, das die Abfrage erst ausführt, wenn ein Node es liest, und für jeden Node, der es liest, erneut. Der Node **Record Set** macht mit *From items* ein Set aus Items.
+
+**Nodes, die Sets nehmen**: **Filter**, **If**, **Switch**, **Set** und **Limit**. Mit einem Set am Eingang verarbeiten sie die Records, jeden wie ein Item mit `$json`, und geben wieder Sets aus: Filter ein Set, If je eines für `true` und `false`, Switch eines pro Fall. Ein Ausgang ohne Records bekommt kein Item, der Zweig dahinter läuft also nicht. Items und Sets gemischt an einem Eingang sind ein Fehler.
+
+```
+SQL (Output Record set) → Filter (amount > 1000) → Set (category) → Record Set (To items, Limit 100)
+```
+
+**Andere Nodes** (HTTP Request, Send Email, Code, …) sehen ein Set als ein Item, z. B. `{{ $json.count }}` in einer Mail. Davor gesetzt gibt ihnen der Node **Record Set** mit *To items* Records: mit *Limit* `100`, um im Editor die ersten anzusehen, ohne Limit nur für Sets, die in den Speicher passen.
+
+**Das Set-Item** zeigt, was das Set enthält:
+
+```json
+{ "type": "RecordSet", "source": "file", "count": 1250000,
+  "fields": [ { "name": "id", "type": "integer" }, { "name": "amount", "type": "number" } ],
+  "preview": [ { "id": 1, "amount": 120.5 }, … ] }
+```
+
+`fields` ist das Schema der Records, `preview` sind die ersten 20 Records. Ein Set, das bei Bedarf gelesen wird, hat weder `count` noch `preview`, bis ein Node es gelesen hat.
+
+**`$set`** ist das Set des aktuellen Records, z. B. `{{ $set.count }}` oder `{{ $set.fields.length }}`. Ob ein Set überhaupt Records hat, braucht kein If: Ein Ausgang ohne Records gibt kein Item.
+
+**Fehler pro Record.** Scheitert ein Ausdruck an einem Record, entscheidet die Fehlereinstellung des Nodes für diesen Record allein: *Stop* beendet den Lauf mit der Nummer des Records, *Continue* gibt den Record unverändert weiter, *Error output* schickt ihn in einem eigenen Set an den Ausgang `error`, mit dem Grund in `error.message`.
+
+**Einmal lesen, zweimal verwenden.** Ein Set, das bei Bedarf gelesen wird, liest jeder Node, der es nimmt, erneut. **Record Set** mit *Cache* liest es einmal und behält die Records für den Lauf, *Keep in* **Automatic**, **Memory** (bis 2 GB) oder **Temp folder**.
+
+**Binärfelder.** Records können Felder in einer kompakten binären Form tragen, die die Nodes unverändert weitergeben, z. B. Geometrien des Plugins [gView GIS](../admin-guide/gview-gis.md) als WKB. Ein Ausdruck, der ein solches Feld nennt, bekommt es als JSON (z. B. GeoJSON); Set mit diesem Feld schreibt es zurück, `null` entfernt es.
+
+Die Records eines Sets liegen im Binary-Store des Laufs und sind weg, wenn er endet: Die Historie behält das Set-Item mit seiner Vorschau. Ein Replay ab einem Node hinter dem, der ein Set gemacht hat, scheitert; starte das Replay bei dem Node, der es gemacht hat.
 
 ## Anhänge
 

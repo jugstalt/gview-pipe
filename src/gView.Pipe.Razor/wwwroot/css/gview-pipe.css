@@ -1108,6 +1108,21 @@ div.gview-pipe-json-tree {
     background: var(--mud-palette-background-gray);
 }
 
+/* a record set item: summary and preview (ADR 0049) */
+.gview-pipe-record-set {
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 6px;
+    padding: 6px 8px;
+    margin-bottom: 8px;
+}
+
+.gview-pipe-record-set-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
 /* examples tab */
 .gview-pipe-example {
     border: 1px solid var(--mud-palette-lines-default);

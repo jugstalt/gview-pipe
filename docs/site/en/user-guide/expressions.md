@@ -37,6 +37,7 @@ Hello {{ $json.customer }}, your total is {{ $json.total * 1.2 }} EUR
 | `$now` | The current time as ISO text. |
 | `$vars.NAME` | A variable of the workflow, its group or the instance, see [Variables and environments](variables.md). |
 | `$environment` | The environment of the run, for example `PROD`. |
+| `$set` | The [record set](#record-sets) the current record comes from, e.g. `$set.count`; `null` outside a record set. |
 
 There is no `$env`: the environment variables of the server often contain secrets. Use [variables](variables.md) for shared values and [credentials](credentials.md) for secrets.
 
@@ -119,9 +120,43 @@ So to copy fields with the Set node, write plain references. A reference to a fi
 
 **The Code node** with *All items* gets all items at once, converted into JavaScript objects; that takes memory and time on top (200,000 features: about a minute). Use *Each item* for logic per item, and *All items* for what needs all of them, such as counting or grouping.
 
-**Work inside the data source** where you can: a node that copies, updates or traces in the database moves no items through Pipe at all. The [gView GIS](../admin-guide/gview-gis.md) nodes have *Copy Feature Class*, *Write Features* with *Update where* and output fields in *Network Trace* for that, and [feature sets](../admin-guide/gview-gis.md#feature-sets) that take millions of features through Read Features, the spatial nodes and Write Features without making them items.
+**Work inside the data source** where you can: a node that copies, updates or traces in the database moves no items through Pipe at all. The [gView GIS](../admin-guide/gview-gis.md) nodes have *Copy Feature Class*, *Write Features* with *Update where* and output fields in *Network Trace* for that, and [feature sets](../admin-guide/gview-gis.md#feature-sets) that take millions of features through Read Features, the spatial nodes and Write Features without making them items. For rows of a database there are [record sets](#record-sets).
 
 The execution history keeps only the first items of each node (see [Large runs](executions.md#large-runs)), so it costs little even for large runs.
+
+## Record sets
+
+A **record set** is one item that stands for many records, so that millions of rows never become items. The records lie in the temp folder of the run (or in memory while they are few), and every node that takes the set reads them one by one. A run with a million rows needs about the memory of one.
+
+**Where sets come from.** The **SQL** node with *Output* **Record set (read now)** puts all rows into one set; **Record set (read on demand)** gives one set per input item that runs the statement only when a node reads it, and again for every node that reads it. The **Record Set** node makes a set of items with *From items*.
+
+**Nodes that take sets**: **Filter**, **If**, **Switch**, **Set** and **Limit**. With a set on their input they process the records, each like an item with `$json`, and output sets again: Filter one set, If one set for `true` and one for `false`, Switch one per case. An output that gets no records gets no item, so the branch behind it doesn't run. Items and sets mixed on one input are an error.
+
+```
+SQL (Output Record set) → Filter (amount > 1000) → Set (category) → Record Set (To items, Limit 100)
+```
+
+**Other nodes** (HTTP Request, Send Email, Code, …) see a set as one item, e.g. `{{ $json.count }}` in a mail. Put the **Record Set** node with *To items* in front to give them records: with *Limit* `100` to look at the first ones in the editor, without a limit only for sets that fit into memory.
+
+**The set item** shows what the set holds:
+
+```json
+{ "type": "RecordSet", "source": "file", "count": 1250000,
+  "fields": [ { "name": "id", "type": "integer" }, { "name": "amount", "type": "number" } ],
+  "preview": [ { "id": 1, "amount": 120.5 }, … ] }
+```
+
+`fields` is the schema of the records, `preview` the first 20 records. A set read on demand has no `count` and no `preview` until a node has read it.
+
+**`$set`** is the set of the current record, e.g. `{{ $set.count }}` or `{{ $set.fields.length }}`. Whether a set has records at all needs no If: an output without records gives no item.
+
+**Errors per record.** When an expression fails for a record, the error setting of the node decides for that record alone: *Stop* ends the run with the number of the record, *Continue* passes the record on unchanged, *Error output* sends it to the `error` output in a set of its own, with the reason in `error.message`.
+
+**Read once, use twice.** A set read on demand is read again by every node that takes it. **Record Set** with *Cache* reads it once and keeps the records for the run, *Keep in* **Automatic**, **Memory** (up to 2 GB) or **Temp folder**.
+
+**Binary fields.** Records may carry fields in a compact binary form that the nodes pass on untouched, e.g. geometries of the [gView GIS](../admin-guide/gview-gis.md) plugin as WKB. An expression that names such a field gets it as JSON (e.g. GeoJSON); assigning it with Set writes it back, `null` removes it.
+
+The records of a set lie in the binary store of the run and are gone when it ends: the history keeps the set item with its preview. A replay from a node behind the one that made a set fails; replay from the node that made it.
 
 ## Attachments
 

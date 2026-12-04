@@ -1,6 +1,8 @@
 using gView.Pipe.Abstraction.Data;
 using gView.Pipe.Abstraction.Nodes;
+using gView.Pipe.Abstraction.Serialization;
 using gView.Pipe.Plugins.Common;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace gView.Pipe.Plugins.Nodes.Transform;
@@ -20,10 +22,33 @@ public sealed class SetNodeParameters
 
 [PipeNode(PipeBuiltInNodes.Set, "Set",
     Category = "Transform",
-    Description = "Sets, renames or keeps fields of each item.")]
+    Description = "Sets, renames or keeps fields of each item, or of each record of a record set.")]
 [PipeNodeExamples]
 public sealed class SetNode : PipeItemNodeBase<SetNodeParameters>
 {
+    protected override bool SupportsRecordSets => true;
+
+    /// <summary>The schema of the input with the renames and the fields set; their types come from the first record.</summary>
+    protected override IList<PipeRecordField>? OutputFields(IList<PipeRecordField>? input, IPipeNodeContext context)
+    {
+        var parameters = context.RawParameters.Deserialize<SetNodeParameters>(PipeJson.Options) ?? new SetNodeParameters();
+        var set = parameters.Fields.Keys.Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim()).ToList();
+        if (input is null && !parameters.KeepOnlySet)
+        {
+            return null;
+        }
+
+        var fields = parameters.KeepOnlySet
+            ? []
+            : input!.Select(f => parameters.Rename.TryGetValue(f.Name, out var to) && !string.IsNullOrWhiteSpace(to) ? f with { Name = to.Trim() } : f).ToList();
+        foreach (var name in set)
+        {
+            fields.RemoveAll(f => f.Name == name);
+            fields.Add(new PipeRecordField(name, null));
+        }
+        return fields;
+    }
+
     protected override Task<PipeItem?> ProcessItemAsync(PipeItem item, SetNodeParameters parameters, IPipeNodeContext context, CancellationToken cancellationToken)
     {
         var json = parameters.KeepOnlySet ? new JsonObject() : (JsonObject)item.Json.DeepClone();

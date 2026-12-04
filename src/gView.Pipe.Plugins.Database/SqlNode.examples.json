@@ -30,5 +30,24 @@
       { "affectedRows": 1 }
     ],
     "verified": false
+  },
+  {
+    "title": "Read a large table as a record set",
+    "description": "All rows go into one record set in the temp folder of the run; Filter, If, Switch, Set and Limit behind it process the rows with little memory.",
+    "parameters": {
+      "operation": "query",
+      "sql": "SELECT id, amount FROM orders",
+      "output": "recordSet"
+    },
+    "output": [
+      {
+        "type": "RecordSet",
+        "source": "file",
+        "count": 1250000,
+        "fields": [ { "name": "id", "type": "integer" }, { "name": "amount", "type": "number" } ],
+        "preview": [ { "id": 1, "amount": 120.5 }, { "id": 2, "amount": 80 } ]
+      }
+    ],
+    "verified": false
   }
 ]

@@ -48,6 +48,7 @@ internal sealed class PipeNodeContext : IPipeNodeContext
         ExpressionInput = PipeExecutionState.InputView(GetInput());
         NodeId = node.Id;
         NodeName = node.Name;
+        ErrorMode = node.Settings.OnError;
         RawParameters = parameters;
         Services = services;
         Logger = logger;
@@ -127,6 +128,15 @@ internal sealed class PipeNodeContext : IPipeNodeContext
 
     public PipeExpressionScope CreateExpressionScope(PipeItem? item = null, int itemIndex = 0)
         => _state.CreateScope(item, itemIndex, ExpressionInput);
+
+    /// <summary>The scope of a record of a record set: <c>$set</c> is the set item (ADR 0049).</summary>
+    public PipeExpressionScope CreateExpressionScope(PipeItem item, int itemIndex, JsonObject? set)
+        => _state.CreateScope(item, itemIndex, ExpressionInput, set);
+
+    public PipeNodeErrorMode ErrorMode { get; }
+
+    /// <summary>The evaluator of the execution, for the parameters of records.</summary>
+    public IPipeExpressionEvaluator Evaluator => _state.Evaluator;
 
     /// <summary>
     /// <c>$input</c> of all scopes of this node run: one list, so their evaluations share script engines and are

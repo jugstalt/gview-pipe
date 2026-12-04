@@ -84,7 +84,7 @@ Zeigt, was der Node mit echten Daten macht: je Beispiel die Parameter, was es vo
 
 ![Der Tab Run eines Nodes](../../images/node-run.png)
 
-Nach einem Lauf zeigt dieser Tab die **Input**-Items, die der Node bekommen hat, die **Output**-Items je Port und seine **Logs**. Items lassen sich als Tabelle (eine Spalte je Feld), als JSON oder als Text anzeigen; der Editor merkt sich deine Wahl. Schreibt ein Node während des Laufs Ausgaben (zum Beispiel ein Skript), siehst du sie live.
+Nach einem Lauf zeigt dieser Tab die **Input**-Items, die der Node bekommen hat, die **Output**-Items je Port und seine **Logs**. Items lassen sich als Tabelle (eine Spalte je Feld), als JSON oder als Text anzeigen; der Editor merkt sich deine Wahl. Ein [Record-Set](expressions.md#record-sets) zeigt, wie viele Records es hat, und seine ersten 20 Records als Tabelle; **JSON** zeigt das Set-Item selbst. Schreibt ein Node während des Laufs Ausgaben (zum Beispiel ein Skript), siehst du sie live.
 
 ## Ausführen und Testen
 

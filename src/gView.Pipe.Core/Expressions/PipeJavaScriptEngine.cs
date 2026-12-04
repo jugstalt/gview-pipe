@@ -57,6 +57,10 @@ public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScript
                 return typeof name === 'string' && __hasVar(name) ? { value: __var(name), enumerable: true, configurable: true } : undefined;
             }
         });
+        // the record set of the current record (ADR 0049); null outside set mode
+        Object.defineProperty(globalThis, '$set', {
+            get: function () { return __set(); }
+        });
         var $input = {
             all: function () { return __input(); },
             first: function () { var items = $input.all(); return items.length > 0 ? items[0] : undefined; }
@@ -416,6 +420,7 @@ public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScript
         private Action<string>? _log;
         private JsValue? _json;
         private JsValue? _input;
+        private JsValue? _set;
         private bool _bound;
 
         public Session(JsEngine engine, SessionKind kind, CancellationToken cancellationToken)
@@ -435,6 +440,8 @@ public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScript
                 ToJs(engine, new JsonArray((_scope.Variables?.Keys ?? []).Order(StringComparer.Ordinal).Select(k => (JsonNode)JsonValue.Create(k)!).ToArray()))));
             // the input stays the same for all items of a node run, so it is converted once per engine, not per item
             engine.SetValue("__input", new Func<JsValue>(() => _input ??= ToJs(engine, ToArray(_scope.Input ?? []))));
+            // the set is the same for all records of one set, so it is converted once per set and engine
+            engine.SetValue("__set", new Func<JsValue>(() => _set ??= _scope.Set is null ? JsValue.Null : ToJs(engine, _scope.Set)));
             engine.SetValue("__nodeItems", new Func<string, JsValue>(name =>
                 _scope.NodeItems?.Invoke(name) is { } items ? ToJs(engine, ToArray(items)) : JsValue.Undefined));
             engine.SetValue("__log", new Action<string>(message => _log?.Invoke(message)));
@@ -455,6 +462,10 @@ public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScript
             if (!_bound || !ReferenceEquals(previous.Input, scope.Input))
             {
                 _input = null;
+            }
+            if (!_bound || !ReferenceEquals(previous.Set, scope.Set))
+            {
+                _set = null;
             }
             if (!_bound || previous.WorkflowId != scope.WorkflowId || previous.WorkflowName != scope.WorkflowName)
             {
@@ -484,6 +495,7 @@ public sealed class PipeJavaScriptEngine : IPipeExpressionEvaluator, IPipeScript
         {
             _json = null;
             _input = null;
+            _set = null;
             _scope = new PipeExpressionScope();
             Engine.Dispose();
         }

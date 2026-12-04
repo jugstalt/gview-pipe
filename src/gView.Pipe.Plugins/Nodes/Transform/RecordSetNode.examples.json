@@ -1,0 +1,52 @@
+[
+  {
+    "title": "Turn items into a record set",
+    "description": "The items become records of one set; Filter, If, Switch, Set and Limit behind it process the records and output sets again.",
+    "parameters": { "operation": "fromItems" },
+    "input": [
+      { "id": 1, "city": "Graz" },
+      { "id": 2, "city": "Linz" }
+    ],
+    "output": [
+      {
+        "type": "RecordSet",
+        "source": "file",
+        "count": 2,
+        "fields": [
+          { "name": "id", "type": "integer" },
+          { "name": "city", "type": "string" }
+        ],
+        "preview": [
+          { "id": 1, "city": "Graz" },
+          { "id": 2, "city": "Linz" }
+        ],
+        "$binary": { "records": { "fileName": "records.prs", "mimeType": "application/x-gview-pipe-records" } }
+      }
+    ]
+  },
+  {
+    "title": "Look at the first records",
+    "description": "E.g. behind SQL with Output Record set: the first two records become items, the rest isn't read.",
+    "parameters": { "operation": "toItems", "limit": 2 },
+    "input": [
+      { "type": "RecordSet", "source": "file", "count": 250000, "fields": [ { "name": "id", "type": "integer" }, { "name": "city", "type": "string" } ] }
+    ],
+    "output": [
+      { "id": 1, "city": "Graz" },
+      { "id": 2, "city": "Linz" }
+    ],
+    "verified": false
+  },
+  {
+    "title": "Read a set once for two branches",
+    "description": "A set read on demand is read by every node that takes it; Cache reads it once into the temp folder of the run.",
+    "parameters": { "operation": "cache", "keepIn": "tempFolder" },
+    "input": [
+      { "type": "RecordSet", "source": "query", "provider": "sql" }
+    ],
+    "output": [
+      { "type": "RecordSet", "source": "file", "count": 250000, "fields": [ { "name": "id", "type": "integer" }, { "name": "city", "type": "string" } ] }
+    ],
+    "verified": false
+  }
+]

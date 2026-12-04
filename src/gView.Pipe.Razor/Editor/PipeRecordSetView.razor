@@ -1,0 +1,102 @@
+@using gView.Pipe.Abstraction.Data
+@using System.Text.Json.Nodes
+
+@*
+    A record set item (ADR 0049): how many records, from where, and its preview as a table, one column per field of its schema.
+    The records themselves are gone when the run ends; the preview stays in the history.
+*@
+
+<div class="gview-pipe-record-set">
+    <div class="gview-pipe-record-set-head">
+        <MudIcon Icon="@Icons.Material.Filled.TableRows" Size="Size.Small" />
+        <MudText Typo="Typo.body2"><b>Record set</b> · @Summary</MudText>
+        <MudLink Typo="Typo.caption" Class="ml-auto" OnClick="() => _json = !_json">@(_json ? "hide JSON" : "JSON")</MudLink>
+    </div>
+    @if (_json)
+    {
+        <pre class="gview-pipe-code">@PipeJsonText.ToIndentedJson((JsonObject)PipeJsonText.Shorten(Item.Json, out _)!)</pre>
+    }
+    @if (Preview.Count > 0)
+    {
+        <div class="gview-pipe-items-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        @foreach (var (name, type) in Columns)
+                        {
+                            <th title="@type">@name</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var (record, index) in Preview.Select((record, index) => (record, index)))
+                    {
+                        <tr>
+                            <td>@index</td>
+                            @foreach (var (name, _) in Columns)
+                            {
+                                <td>@(Value(record, name) is { } value ? PipeItemsView.CellText(value) : "")</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Count is { } count && count > Preview.Count)
+        {
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">The first @Preview.Count of @count.ToString("N0") records. Record Set with To items and a Limit shows more.</MudText>
+        }
+    }
+    else if (Count is null)
+    {
+        <MudText Typo="Typo.caption" Class="mud-text-secondary">Read on demand: the nodes that take the set read the records; behind them their sets show a preview.</MudText>
+    }
+</div>
+
+@code {
+    private bool _json;
+
+    /// <summary>The set item.</summary>
+    [Parameter, EditorRequired] public PipeItem Item { get; set; } = default!;
+
+    /// <summary>Whether the item is a record set, so that this view shows it.</summary>
+    static public bool IsSet(PipeItem item)
+        => item.Json["type"] is JsonValue type && type.TryGetValue<string>(out var text) && text == PipeRecordSets.Type;
+
+    // by the text: a value made from an int doesn't give a long
+    private long? Count => Item.Json["count"] is JsonValue value && long.TryParse(value.ToJsonString(), out var count) ? count : null;
+
+    private List<JsonObject> Preview => Item.Json["preview"] is JsonArray preview ? preview.OfType<JsonObject>().ToList() : [];
+
+    private string Summary
+    {
+        get
+        {
+            var source = Item.Json["source"]?.ToString();
+            var count = Count is { } known ? $"{known:N0} record{(known == 1 ? "" : "s")}" : "read on demand";
+            return source == "query" && Item.Json["provider"]?.ToString() is { } provider ? $"{count} · {provider}" : count;
+        }
+    }
+
+    /// <summary>The fields of the schema, or the keys of the preview without one.</summary>
+    private List<(string Name, string? Type)> Columns
+        => Item.Json["fields"] is JsonArray fields && fields.Count > 0
+            ? fields.OfType<JsonObject>().Select(f => (f["name"]?.ToString() ?? "", f["type"]?.ToString())).Where(f => f.Item1.Length > 0).ToList()
+            : Preview.SelectMany(r => r.Select(p => p.Key)).Distinct().Select(k => (k, (string?)null)).ToList();
+
+    /// <summary>The value of a field: a key, or a path such as <c>properties.landuse</c>.</summary>
+    static private JsonNode? Value(JsonObject record, string name)
+    {
+        if (record.TryGetPropertyValue(name, out var direct))
+        {
+            return direct;
+        }
+        JsonNode? node = record;
+        foreach (var part in name.Split('.'))
+        {
+            node = node is JsonObject json ? json[part] : null;
+        }
+        return node;
+    }
+}

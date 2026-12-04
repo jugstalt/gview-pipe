@@ -73,6 +73,15 @@ A **new instance** of the class is created for every execution and constructor i
 
 A `PipeItem` is a `JsonObject` (`item.Json`) plus `Binary`, a dictionary of attachment references by name. The engine clones items on their way into a node, so changing them doesn't affect other branches. To produce a new item, build a new `PipeItem(new JsonObject { ... })`. Keep `Binary` when the item still stands for the same file.
 
+## Record sets
+
+A [record set](../user-guide/expressions.md#record-sets) is one item that stands for many records (ADR 0049). Inject `IPipeRecordSets` to work with them:
+
+- A node derived from `PipeItemNodeBase<T>` learns sets by overriding `SupportsRecordSets => true`: each record then goes through `ProcessItemAsync` like an item, and the results go into a new set. Override `OutputFields` when the node changes the schema. Only do it for logic that suits millions of records, not for a request or a mail per record.
+- Other nodes check `AreSets(items)`, read with `ReadAsync(context, sets)` (it reports the progress), evaluate with `GetParameters<T>(context, record)` (`$set` included) and write with `CreateOutputs(context, sets)`: `AddAsync(port, record)` per record, `FailAsync(record, error)` when one fails (it applies the error setting of the node), `CompleteAsync()` for the result, one set per port that got records.
+- A source of its own (a query run when a node reads the set) implements `IPipeRecordSource` and is registered as a singleton in an `IPipePluginStartup`; the node makes its sets with `CreateQuerySet(provider, query)`, which signs them, so made-up set items never reach the source.
+- A plugin with a binary format for fields (e.g. WKB) registers an `IPipeRecordBinaryConverter`: to JSON for expressions, from JSON when a node assigns the field, to text for files, and optionally a summary such as the bounding box.
+
 ## Ports
 
 By default a node has one input and one output, `main`. Declare others on the attribute:

@@ -50,8 +50,9 @@ internal sealed class PipeExecutionState
     /// </summary>
     static public IReadOnlyList<JsonObject> InputView(IReadOnlyList<PipeItem> input) => new JsonView(input);
 
-    public PipeExpressionScope CreateScope(PipeItem? item, int itemIndex, IReadOnlyList<JsonObject>? input) => new()
+    public PipeExpressionScope CreateScope(PipeItem? item, int itemIndex, IReadOnlyList<JsonObject>? input, JsonObject? set = null) => new()
     {
+        Set = set,
         Json = item?.Json,
         ItemIndex = itemIndex,
         WorkflowId = Workflow.Id,

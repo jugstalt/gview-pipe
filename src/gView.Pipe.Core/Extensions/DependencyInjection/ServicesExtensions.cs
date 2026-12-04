@@ -1,4 +1,6 @@
 using gView.Pipe.Abstraction.Credentials;
+using gView.Pipe.Abstraction.Data;
+using gView.Pipe.Core.Records;
 using gView.Pipe.Abstraction.Execution;
 using gView.Pipe.Abstraction.Expressions;
 using gView.Pipe.Abstraction.Files;
@@ -58,6 +60,8 @@ static public class ServicesExtensions
         services.TryAddSingleton<IPipeExpressionEvaluator>(sp => sp.GetRequiredService<PipeJavaScriptEngine>());
         services.TryAddSingleton<IPipeScriptRunner>(sp => sp.GetRequiredService<PipeJavaScriptEngine>());
         services.TryAddSingleton<IPipeSecretResolver, PipeSecretResolver>();
+        // record sets (ADR 0049): plugins register their IPipeRecordSource and IPipeRecordBinaryConverter as singletons
+        services.TryAddSingleton<IPipeRecordSets, PipeRecordSetService>();
         services.TryAddSingleton<IPipeEngine, PipeEngine>();
         services.TryAddSingleton<IPipeWorkflowRunner, PipeWorkflowRunner>();
         services.TryAddSingleton<PipeExecutionRetention>();

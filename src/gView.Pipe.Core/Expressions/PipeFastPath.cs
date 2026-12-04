@@ -21,7 +21,7 @@ internal sealed class PipeFastPath
         "__lookupGetter__", "__lookupSetter__"
     ];
 
-    private enum Root { Json, ItemIndex, Vars }
+    private enum Root { Json, ItemIndex, Vars, Set }
 
     private readonly Root _root;
     private readonly IReadOnlyList<object> _steps; // string: property name, int: array index
@@ -42,6 +42,7 @@ internal sealed class PipeFastPath
             "$json" => Root.Json,
             "$itemIndex" => Root.ItemIndex,
             "$vars" => Root.Vars,
+            "$set" => Root.Set,
             _ => (Root?)null
         };
         if (root is null)
@@ -76,6 +77,7 @@ internal sealed class PipeFastPath
             Root.ItemIndex when steps.Count == 0 => new PipeFastPath(Root.ItemIndex, steps),
             Root.Vars when steps is [string] => new PipeFastPath(Root.Vars, steps),
             Root.Json => new PipeFastPath(Root.Json, steps),
+            Root.Set => new PipeFastPath(Root.Set, steps),
             _ => null
         };
     }
@@ -101,7 +103,7 @@ internal sealed class PipeFastPath
                 return true;
         }
 
-        JsonNode? current = scope.Json;
+        JsonNode? current = _root == Root.Set ? scope.Set : scope.Json;
         for (var i = 0; i < _steps.Count; i++)
         {
             var last = i == _steps.Count - 1;

@@ -3,6 +3,8 @@
   <PropertyGroup>
     <Description>Plugin SDK for gView.Pipe: node, trigger, credential and storage contracts. No UI dependencies.</Description>
     <PackageId>gView.Pipe.Abstraction</PackageId>
+    <!-- its own version: plugins are checked against it (ADR 0044); the line is major.minor while 0.x, contracts within a line are only added -->
+    <Version>0.1.1</Version>
   </PropertyGroup>
 
   <ItemGroup>
