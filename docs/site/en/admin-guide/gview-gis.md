@@ -39,7 +39,7 @@ Data sources through GDAL/OGR (*Other* with the OGR plugin GUID) need the GDAL l
 
 ## Schema changes
 
-The node **Feature Class** lists and describes feature classes, and creates, truncates and deletes them. A Describe followed by a Create copies the structure of a feature class to another data source, e.g. to test Write Features against a copy.
+The node **Feature Class** lists and describes feature classes, creates, truncates and deletes them, and rebuilds their spatial index (see [Spatial index](#spatial-index-of-gview-feature-databases)). A Describe followed by a Create copies the structure of a feature class to another data source, e.g. to test Write Features against a copy.
 
 To change the structure while copying, set **Additional fields** (an array such as `[{ "name": "status", "type": "text", "size": 20 }]`; types `boolean`, `smallInteger`, `integer`, `bigInteger`, `float`, `double`, `text`, `date`, `guid`, `binary`) and **Exclude fields** (comma-separated names) on Create. A field that is in the schema already is an error. The new fields stay empty; there are no default values.
 
@@ -55,6 +55,16 @@ The target decides details of the new feature class: its own id and geometry col
 - *Where* and *Spatial filter* select the features to copy, as in Read Features. *Additional fields* and *Exclude fields* change the schema of the target as in Feature Class.
 - The geometries are projected into the coordinate system of the target (*Target SRS*, else that of the source).
 - Source and target must not be the same feature class of the same data source.
+
+## Spatial index of gView feature databases
+
+A feature class in a gView feature database (FDB) needs a spatial index, or map queries read all of its features. With the classic storage this is a BinaryTree2 with bounds and a depth (levels); with a native storage it is the database's own index (PostGIS GiST, SQL Server grid, SpatiaLite or GeoPackage R-Tree). The nodes create and keep it; other data sources keep their index themselves, and the settings below don't apply to them (a log warning says so when they are set).
+
+- **Feature Class** (Create, Create if not exists) and **Copy Feature Class** (Create, Replace) define the index when the feature class is created. *Index bounds* are `[minx, miny, maxx, maxy]` in the coordinate system of the feature class; empty takes, in this order, the index of a gView FDB source with the same storage and coordinate system (Copy), the extent of the source (Copy, same coordinate system), the default of the dataset. *Index levels* 0 follow the number of features (about 500 per node, 8 to 30 levels, 62 on SQL Server). Without bounds a BinaryTree2 stays undefined until features are written.
+- **Write Features** (Insert, Update, Upsert) and **Copy Feature Class** keep the index after writing, as *Spatial index* (Advanced) says. **Auto** rebuilds it when the feature class has none, e.g. one created without bounds or by an older version, or when new features lie outside its bounds; else only the extent of the feature class grows. **Always** rebuilds every time, **Never** only lets the extent grow. A feature outside the bounds still lands in the index, in its root node, which every query reads: many of them make queries slow.
+- Operation **Rebuild spatial index** of **Feature Class** calculates the extent and places every feature anew, with *Index bounds* and *Index levels* or, when empty, from the data. Its output is `{ name, storage, seconds, bounds, levels }`. It needs no *Allow schema changes*.
+- A rebuild reads all features of the feature class and shows its progress on the node. Don't use **Always** in workflows that write the same feature class at the same time: features written during a rebuild may be placed by the old index.
+- **Create if not exists** leaves an existing feature class as it is, with or without index.
 
 ## Reading and writing
 
@@ -75,7 +85,7 @@ The feature class of Read Features, Write Features, Feature Class and Copy Featu
 
 ## Spatial operations
 
-**Geometry** changes each item (buffer, offset curve, smooth, point at distance, centroid, hull, simplify, make valid, densify, area and length), **Spatial Aggregate** computes from all items together (dissolve by fields with aggregates, union, Voronoi, Delaunay, hulls, line merge, polygonize), and **Spatial Join** combines the items of its inputs `main` and `overlay` (intersect, clip, difference, cut, join of properties, locate along line). They need no data source: they work on the GeoJSON items, e.g. the output of Read Features, or on [feature sets](#feature-sets).
+**Geometry** changes each item (buffer, offset curve, smooth, point at distance, centroid, hull, simplify, make valid, densify, remove holes, area and length) or splits it into its parts, **Spatial Aggregate** computes from all items together (dissolve by fields with aggregates, union, Voronoi, Delaunay, hulls, line merge, polygonize), and **Spatial Join** combines the items of its inputs `main` and `overlay` (intersect, clip, difference, cut, join of properties, locate along line). They need no data source: they work on the GeoJSON items, e.g. the output of Read Features, or on [feature sets](#feature-sets).
 
 - They compute in the coordinates of the items. Buffers, areas, lengths and distances need a projected coordinate system in meters: items with a geographic `srs` such as 4326 are refused. Read them with a *Target SRS* such as 31256.
 - Items with different `srs` in one node are an error; nothing is projected silently.
@@ -83,6 +93,8 @@ The feature class of Read Features, Write Features, Feature Class and Copy Featu
 - Dissolve's *Aggregates* map an output property to a function: `count`, `sum(length)`, `min(…)`, `max(…)`, `avg(…)`, `first(…)`, `list(…)`. The functions read the properties of the items; `id` stands for the object id of the item (e.g. `min(id)`, `list(id)`) when it has no property of that name. Use `count` without a field to count the features of a group.
 - *Offset curve* moves a line, or the rings of a polygon, to the side: a positive *Distance* is left of the direction of the line, a negative one right. *Point at distance* gives the point at a distance from the start of a line or at a fraction of its length, optionally beside the line (*Side offset*, positive left). *Smooth* cuts the corners (Chaikin); every iteration doubles the vertices.
 - *Polygonize* builds one polygon per area the lines enclose; lines that enclose nothing give no polygon.
+- *Split parts* makes one item per part: a polygon of several parts one per part with its holes, a line of several paths one per path, a multipoint one per point; the properties go with every part. *Min area* drops smaller polygon parts (slivers), *Property* numbers the parts. *Remove holes* fills holes smaller than *Min area*, or all with 0.
+- For a layer to show at every scale, e.g. forests from the land use of a cadastre: Read Features (feature set) → Spatial Aggregate (Dissolve, Group by landuse) → Geometry (Split parts, Min area 1) → Geometry (Remove holes, e.g. 500) → Geometry (Simplify, *Preserve topology*) → Write Features; for small scales the same with a larger tolerance and Min area into a feature class of its own.
 - *Voronoi* cells can be cut to a *Clip geometry*, a polygon or a bounding box `[minx, miny, maxx, maxy]` in the `srs` of the items.
 - *Cut* splits the polygons or lines of `main` along the lines of `overlay`, one item per piece with the properties of its main feature. *Locate along line* finds the nearest overlay line of each main point and adds `position` (distance from the start of the line), `fraction`, `offset` (positive left of the line) and `distance`, with the *Prefix*; the point can snap to the line (*Point on the line*), and *Locate max distance* limits the search.
 - 3D coordinates (Z) are not supported: items are 2D.

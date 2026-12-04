@@ -39,7 +39,7 @@ Datenquellen über GDAL/OGR (*Other* mit der GUID des OGR-Plugins) brauchen die 
 
 ## Änderungen am Schema
 
-Der Node **Feature Class** listet und beschreibt Featureclasses, legt sie an, leert und löscht sie. Ein Describe mit anschließendem Create kopiert die Struktur einer Featureclass in eine andere Datenquelle, zum Beispiel um Write Features an einer Kopie zu testen.
+Der Node **Feature Class** listet und beschreibt Featureclasses, legt sie an, leert und löscht sie und baut ihren räumlichen Index neu (siehe [Räumlicher Index](#raumlicher-index-von-gview-feature-datenbanken)). Ein Describe mit anschließendem Create kopiert die Struktur einer Featureclass in eine andere Datenquelle, zum Beispiel um Write Features an einer Kopie zu testen.
 
 Um die Struktur beim Kopieren zu ändern, setze bei Create **Additional fields** (ein Array wie `[{ "name": "status", "type": "text", "size": 20 }]`; Typen `boolean`, `smallInteger`, `integer`, `bigInteger`, `float`, `double`, `text`, `date`, `guid`, `binary`) und **Exclude fields** (Namen, durch Komma getrennt). Ein Feld, das es im Schema schon gibt, ist ein Fehler. Die neuen Felder bleiben leer; Vorgabewerte gibt es nicht.
 
@@ -55,6 +55,16 @@ Einzelheiten der neuen Featureclass bestimmt das Ziel: eigene ID- und Geometries
 - *Where* und *Spatial filter* wählen die Features zum Kopieren, wie bei Read Features. *Additional fields* und *Exclude fields* ändern das Schema des Ziels wie bei Feature Class.
 - Die Geometrien werden ins Koordinatensystem des Ziels projiziert (*Target SRS*, sonst das der Quelle).
 - Quelle und Ziel dürfen nicht dieselbe Featureclass derselben Datenquelle sein.
+
+## Räumlicher Index von gView-Feature-Datenbanken
+
+Eine Featureclass in einer gView-Feature-Datenbank (FDB) braucht einen räumlichen Index, sonst lesen Kartenabfragen alle ihre Features. Bei der klassischen Speicherung ist das ein BinaryTree2 mit Ausdehnung und Tiefe (Levels), bei einer nativen Speicherung der eigene Index der Datenbank (PostGIS GiST, SQL-Server-Grid, SpatiaLite- oder GeoPackage-R-Tree). Die Nodes legen ihn an und halten ihn aktuell; andere Datenquellen verwalten ihren Index selbst, für sie gelten die Einstellungen unten nicht (eine Warnung im Log sagt das, wenn sie gesetzt sind).
+
+- **Feature Class** (Create, Create if not exists) und **Copy Feature Class** (Create, Replace) legen den Index beim Anlegen der Featureclass fest. *Index bounds* sind `[minx, miny, maxx, maxy]` im Koordinatensystem der Featureclass; leer nimmt in dieser Reihenfolge den Index einer gView-FDB-Quelle mit gleicher Speicherung und gleichem Koordinatensystem (Copy), die Ausdehnung der Quelle (Copy, gleiches Koordinatensystem), die Vorgabe des Datasets. *Index levels* 0 richtet sich nach der Zahl der Features (etwa 500 je Knoten, 8 bis 30 Levels, 62 bei SQL Server). Ohne Ausdehnung bleibt ein BinaryTree2 undefiniert, bis Features geschrieben werden.
+- **Write Features** (Insert, Update, Upsert) und **Copy Feature Class** halten den Index nach dem Schreiben aktuell, wie *Spatial index* (Advanced) es sagt. **Auto** baut ihn neu, wenn die Featureclass keinen hat, etwa eine ohne Ausdehnung oder mit einer älteren Version angelegte, oder wenn neue Features außerhalb seiner Ausdehnung liegen; sonst wächst nur die Ausdehnung der Featureclass. **Always** baut jedes Mal neu, **Never** lässt nur die Ausdehnung wachsen. Ein Feature außerhalb der Ausdehnung landet trotzdem im Index, in seinem Wurzelknoten, den jede Abfrage liest: Viele davon machen Abfragen langsam.
+- Die Operation **Rebuild spatial index** von **Feature Class** berechnet die Ausdehnung und ordnet jedes Feature neu ein, mit *Index bounds* und *Index levels* oder, wenn leer, aus den Daten. Sie gibt `{ name, storage, seconds, bounds, levels }` aus und braucht kein *Allow schema changes*.
+- Ein Neuaufbau liest alle Features der Featureclass und zeigt seinen Fortschritt am Node. Verwende **Always** nicht in Workflows, die gleichzeitig dieselbe Featureclass schreiben: Features, die während eines Neuaufbaus geschrieben werden, können noch nach dem alten Index eingeordnet werden.
+- **Create if not exists** lässt eine vorhandene Featureclass, wie sie ist, mit oder ohne Index.
 
 ## Lesen und Schreiben
 
@@ -75,7 +85,7 @@ Die Featureclass von Read Features, Write Features, Feature Class und Copy Featu
 
 ## Räumliche Operationen
 
-**Geometry** ändert jedes Item (Buffer, Parallelkurve, Glätten, Punkt bei Abstand, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Fläche und Länge), **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen, Polygonize), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Zerschneiden, Übernahme von Properties, Lage entlang einer Linie). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features, oder auf [Feature-Sets](#feature-sets).
+**Geometry** ändert jedes Item (Buffer, Parallelkurve, Glätten, Punkt bei Abstand, Schwerpunkt, Hülle, Vereinfachen, Reparieren, Verdichten, Löcher entfernen, Fläche und Länge) oder zerlegt es in seine Teile, **Spatial Aggregate** berechnet aus allen Items zusammen (Dissolve nach Feldern mit Aggregaten, Vereinigung, Voronoi, Delaunay, Hüllen, Linien zusammenfügen, Polygonize), und **Spatial Join** verbindet die Items seiner Eingänge `main` und `overlay` (Verschneiden, Ausschneiden, Differenz, Zerschneiden, Übernahme von Properties, Lage entlang einer Linie). Sie brauchen keine Datenquelle: Sie arbeiten auf den GeoJSON-Items, zum Beispiel der Ausgabe von Read Features, oder auf [Feature-Sets](#feature-sets).
 
 - Sie rechnen in den Koordinaten der Items. Buffer, Flächen, Längen und Abstände brauchen ein projiziertes Koordinatensystem in Metern: Items mit einem geographischen `srs` wie 4326 werden abgelehnt. Lies sie mit einem *Target SRS* wie 31256.
 - Items mit verschiedenem `srs` in einem Node sind ein Fehler; nichts wird still umgerechnet.
@@ -83,6 +93,8 @@ Die Featureclass von Read Features, Write Features, Feature Class und Copy Featu
 - Die *Aggregates* von Dissolve ordnen einem Ausgabefeld eine Funktion zu: `count`, `sum(length)`, `min(…)`, `max(…)`, `avg(…)`, `first(…)`, `list(…)`. Die Funktionen lesen die Properties der Items; `id` steht für die Objekt-ID des Items (zum Beispiel `min(id)`, `list(id)`), wenn es keine Property dieses Namens gibt. Zum Zählen der Features einer Gruppe nimm `count` ohne Feld.
 - *Offset curve* verschiebt eine Linie oder die Ringe eines Polygons zur Seite: Ein positiver *Distance* liegt links von der Richtung der Linie, ein negativer rechts. *Point at distance* liefert den Punkt in einem Abstand vom Anfang einer Linie oder bei einem Anteil ihrer Länge, auf Wunsch neben der Linie (*Side offset*, positiv links). *Smooth* schneidet die Ecken ab (Chaikin); jede Iteration verdoppelt die Stützpunkte.
 - *Polygonize* bildet je eingeschlossener Fläche ein Polygon; Linien, die nichts einschließen, ergeben kein Polygon.
+- *Split parts* macht ein Item je Teil: aus einem Polygon mit mehreren Teilen eines je Teil mit seinen Löchern, aus einer Linie mit mehreren Pfaden eines je Pfad, aus einem Multipoint eines je Punkt; die Properties gehen mit jedem Teil. *Min area* lässt kleinere Polygonteile weg (Splitter), *Property* nummeriert die Teile. *Remove holes* füllt Löcher, die kleiner als *Min area* sind, bei 0 alle.
+- Für eine Ebene, die in jedem Maßstab gut aussieht, etwa Wald aus den Benutzungsabschnitten eines Katasters: Read Features (Feature-Set) → Spatial Aggregate (Dissolve, Group by Nutzung) → Geometry (Split parts, Min area 1) → Geometry (Remove holes, etwa 500) → Geometry (Simplify, *Preserve topology*) → Write Features; für kleine Maßstäbe dasselbe mit größerer Toleranz und Min area in eine eigene Featureclass.
 - *Voronoi*-Zellen lassen sich auf eine *Clip geometry* zuschneiden, ein Polygon oder eine Bounding Box `[minx, miny, maxx, maxy]` im `srs` der Items.
 - *Cut* zerschneidet die Polygone oder Linien von `main` entlang der Linien von `overlay`, ein Item je Stück mit den Properties seines Hauptfeatures. *Locate along line* sucht zu jedem Punkt von `main` die nächste Linie von `overlay` und ergänzt `position` (Abstand vom Anfang der Linie), `fraction`, `offset` (positiv links der Linie) und `distance`, mit dem *Prefix*; der Punkt kann auf die Linie einrasten (*Point on the line*), und *Locate max distance* begrenzt die Suche.
 - 3D-Koordinaten (Z) werden nicht unterstützt: Items sind 2D.
